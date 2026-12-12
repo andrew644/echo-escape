@@ -42,7 +42,7 @@ pub fn remove_upgrade(g: *state.Game, remove: usize) {
     view := g.upgrade_shuffle.slice()
     for i, u in view {
         if state.up_idx(u) == remove {
-            state.swap_remove(&g.upgrade_shuffle, i as usize)
+            g.upgrade_shuffle.swap_remove(i as usize)
             return
         }
     }

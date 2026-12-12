@@ -389,13 +389,3 @@ pub fn circles_hit(a: rl.Vector2, ra: f32, b: rl.Vector2, rb: f32) -> bool {
 pub fn xz(v: rl.Vector3) -> rl.Vector2 {
     return v2(v.x, v.z)
 }
-
-// `List` carries an ordered `remove` only; game code wants the swap form
-// (issues.md #11).
-pub fn swap_remove<T>(list: *List<T>, at: usize) {
-    if Some(last) := list.pop() {
-        if at < list.len() {
-            list.slice()[at] = last
-        }
-    }
-}

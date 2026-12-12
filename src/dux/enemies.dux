@@ -2,12 +2,12 @@ import "state"
 import "sound"
 import "gems"
 import "upgrade"
-import "trig"
+import "std/math"
 
 pub fn random_point_circle(center: state.rl.Vector3, radius: f32) -> state.rl.Vector3 {
     angle := state.rl.GetRandomValue(0, 6283) as f32 / 1000.0
-    return state.v3(center.x + trig.cos(angle) * radius, center.y,
-                    center.z + trig.sin(angle) * radius)
+    return state.v3(center.x + math.cos(angle) * radius, center.y,
+                    center.z + math.sin(angle) * radius)
 }
 
 pub fn get_spawn_rate(g: *state.Game) -> f32 {
