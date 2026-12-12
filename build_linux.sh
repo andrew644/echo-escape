@@ -2,6 +2,6 @@
 
 OUT="out/linux"
 mkdir -p $OUT
-odin build src/linux -out:$OUT/game
+duxc build src/dux/main.dux -o $OUT/game
 cp -R ./assets/ ./$OUT/
 echo "Build successful"

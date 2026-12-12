@@ -1,0 +1,38 @@
+import "state"
+import "sound"
+
+pub fn spawn_gem(g: *state.Game, pos: state.rl.Vector3) {
+    gem := state.Gem { pos: pos, radius: state.GEM_RADIUS, points: 1 }
+    g.gems.push(gem)
+}
+
+pub fn remove_gems(g: *state.Game) {
+    for g.gems.len() > state.GEM_MAX {
+        g.gems.remove(0)
+    }
+}
+
+pub fn process_gems(g: *state.Game) {
+    bonus := get_gem_bonus(g)
+    i := g.gems.len()
+    for i > 0 {
+        i -= 1
+        if state.circles_hit(state.xz(g.player.pos), state.PLAYER_RADIUS,
+                             state.xz(g.gems.slice()[i].pos), g.gems.slice()[i].radius) {
+            g.player.gems += g.gems.slice()[i].points * bonus
+            g.gems.remove(i)
+            sound.play(g, sound.GEM)
+        }
+    }
+}
+
+pub fn get_gem_bonus(g: *state.Game) -> i32 {
+    result := match g.upgrades[state.UP_GEM_BONUS] {
+        0 => 1,
+        1 => 2,
+        2 => 3,
+        3 => 5,
+        _ => 1,
+    }
+    return result
+}

@@ -1,0 +1,197 @@
+package main
+
+import "state"
+import "sound"
+import "player"
+import "enemies"
+import "gems"
+import "bullets"
+import "upgrade"
+import "draw"
+import "shader"
+
+fn init(g: *state.Game) {
+    state.rl.SetConfigFlags(state.rl.FLAG_VSYNC_HINT | state.rl.FLAG_MSAA_4X_HINT)
+    state.rl.InitWindow(state.GAME_WIDTH as c_int, state.GAME_HEIGHT as c_int, c"Echo Escape")
+    state.rl.InitAudioDevice()
+    state.rl.SetTargetFPS(60)
+
+    g.camera.up = state.v3(0.0, 1.0, 0.0)
+    g.camera.fovy = 90.0
+    g.camera.projection = state.rl.CAMERA_PERSPECTIVE as c_int
+
+    shader.load_shader(g)
+    sound.load(g)
+    upgrade.init_upgrades(g)
+    start_run(g)
+}
+
+fn start_run(g: *state.Game) {
+    g.level = 1
+    g.boss_alive = false
+    g.enemies.clear()
+    g.gems.clear()
+    g.bullets.clear()
+
+    at: usize = 0
+    for at < 9 {
+        g.upgrades[at] = g.perm_upgrades[at]
+        at += 1
+    }
+
+    player.set_player_pos(g, state.player_pos_start())
+    g.player.health = 100
+    g.player.gems = 0
+    g.player_regen_timer = state.PLAYER_REGEN_TIMER_MAX
+
+    g.level_timer = state.TIME_PER_LEVEL
+    g.dot_cooldown = state.DOT_COOLDOWN_MAX
+    g.dot_direction = 0
+    g.everywhere_cooldown = state.EVERYWHERE_COOLDOWN_MAX
+    g.everywhere_on_cooldown = 0.0
+    g.everywhere_size = 0.0
+    g.loopgun_cooldown = state.LOOPGUN_COOLDOWN_MAX
+    g.loopgun_show_cooldown = 0.0
+    g.bomb_cooldown = state.BOMB_COOLDOWN_MAX
+    g.bomb_explode_cooldown = state.BOMB_EXPLODE_COOLDOWN_MAX
+    g.bomb_out = false
+    g.spawn_timer = 0.0
+
+    enemies.spawn_r(g, state.ENEMY_BOX, 30.0)
+    enemies.spawn_r(g, state.ENEMY_BOX, 20.0)
+    enemies.spawn_r(g, state.ENEMY_BOX, 40.0)
+    enemies.spawn_r(g, state.ENEMY_BOX, 50.0)
+    enemies.spawn_r(g, state.ENEMY_BOX, 70.0)
+    enemies.spawn_r(g, state.ENEMY_BOX, 70.0)
+    enemies.spawn_r(g, state.ENEMY_BOX, 70.0)
+    i: i32 = 0
+    for i < 14 {
+        enemies.spawn(g, state.ENEMY_BOX)
+        i += 1
+    }
+
+    sound.play(g, sound.START)
+}
+
+fn update(g: *state.Game, delta_t: f32) {
+    match state.scene_code(g.scene) {
+        0 => {
+            draw.draw(g, delta_t)
+            if player.pressed(state.rl.KEY_ENTER) {
+                g.scene = state.scene_from(state.SCENE_PLAY)
+            }
+            if player.pressed(state.rl.KEY_Z) {
+                g.scene = state.scene_from(state.SCENE_JOKE)
+            }
+        },
+        1 => {
+            draw.draw(g, delta_t)
+            player.controls(g, delta_t)
+            enemies.move_enemies(g, delta_t)
+            enemies.enemy_player_collision(g)
+            enemies.attack_cooldown_enemies(g, delta_t)
+            bullets.process_bullets(g, delta_t)
+            gems.process_gems(g)
+            player.regen_player(g, delta_t)
+            enemies.remove_dead_enemies(g)
+            enemies.auto_spawn(g, delta_t)
+            process_level_timer(g, delta_t)
+            player.check_die(g)
+        },
+        2 => {
+            draw.draw(g, delta_t)
+            if player.pressed(state.rl.KEY_ONE) && upgrade.has_money(g, 0) {
+                upgrade.upgrade_selected(g, 0)
+            } else if player.pressed(state.rl.KEY_TWO) && upgrade.has_money(g, 1) {
+                upgrade.upgrade_selected(g, 1)
+            } else if player.pressed(state.rl.KEY_THREE) && upgrade.has_money(g, 2) {
+                upgrade.upgrade_selected(g, 2)
+            } else if player.pressed(state.rl.KEY_ENTER) {
+                g.scene = state.scene_from(state.SCENE_PLAY)
+            }
+        },
+        3 => {
+            draw.draw(g, delta_t)
+            if player.pressed(state.rl.KEY_ENTER) {
+                start_run(g)
+                g.scene = state.scene_from(state.SCENE_PLAY)
+            }
+            if g.perm_upgrade_timer > 0.0 {
+                g.perm_upgrade_timer -= delta_t
+            } else {
+                pick_perm_upgrade(g)
+            }
+        },
+        4 => {
+            g.joke_timer -= delta_t
+            if g.joke_timer <= 0.0 {
+                g.scene = state.scene_from(state.SCENE_MENU)
+                g.joke_timer = 1.0
+            }
+            draw.draw(g, delta_t)
+        },
+        5 => {
+            draw.draw(g, delta_t)
+            g.die_timer -= delta_t
+            if g.die_timer <= 0.0 {
+                g.scene = state.scene_from(state.SCENE_PERM_UPGRADE)
+            }
+        },
+        _ => {
+            draw.draw(g, delta_t)
+        },
+    }
+}
+
+fn pick_perm_upgrade(g: *state.Game) {
+    keys: [c_uint; 9] = [
+        state.rl.KEY_ONE,
+        state.rl.KEY_TWO,
+        state.rl.KEY_THREE,
+        state.rl.KEY_FOUR,
+        state.rl.KEY_FIVE,
+        state.rl.KEY_SIX,
+        state.rl.KEY_SEVEN,
+        state.rl.KEY_EIGHT,
+        state.rl.KEY_NINE,
+    ]
+    for i, k in keys {
+        if player.pressed(k) && upgrade.has_money_perm(g, i as usize) {
+            upgrade.upgrade_selected_perm(g, i as usize)
+            return
+        }
+    }
+}
+
+fn process_level_timer(g: *state.Game, delta_t: f32) {
+    if g.level >= 10 {
+        return
+    }
+    if g.level_timer > 0.0 {
+        g.level_timer -= delta_t
+        return
+    }
+
+    g.level += 1
+    if g.level == 10 {
+        enemies.spawn_boss(g)
+    }
+    g.scene = state.scene_from(state.SCENE_UPGRADE)
+    if g.level > 2 {
+        upgrade.generate_upgrade(g)
+    }
+    g.level_timer = state.TIME_PER_LEVEL
+}
+
+fn main() {
+    g := state.new_game()
+    init(g)
+
+    for !(state.rl.WindowShouldClose() as bool) {
+        delta_t := state.rl.GetFrameTime() as f32
+        update(g, delta_t)
+    }
+
+    state.rl.UnloadShader(g.shader)
+    state.rl.CloseWindow()
+}

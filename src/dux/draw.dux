@@ -1,0 +1,202 @@
+import "state"
+import "upgrade"
+import "player"
+
+pub fn draw(g: *state.Game, delta_t: f32) {
+    state.rl.BeginDrawing()
+    match state.scene_code(g.scene) {
+        0 => {
+            draw_menu(g)
+        },
+        1 => {
+            draw_game(g, delta_t)
+            if player.pressed(state.rl.KEY_TAB) {
+                g.checked_tab = true
+                draw_upgrade_menu(g)
+            }
+        },
+        2 => {
+            draw_game(g, delta_t)
+            draw_upgrade(g)
+            if player.pressed(state.rl.KEY_TAB) {
+                draw_upgrade_menu(g)
+            }
+        },
+        3 => {
+            draw_perm_upgrade_menu(g)
+        },
+        4 => {
+            draw_menu(g)
+            state.rl.DrawRectangle(150, 200, 700, 200, state.black())
+            state.rl.DrawText(c"deal with it", 200, 250, 110, state.red())
+        },
+        5 => {
+            state.rl.ClearBackground(state.black())
+            state.rl.DrawText(c"Looping Back...", 212, 10, 90, state.green())
+        },
+        _ => {
+            state.rl.ClearBackground(state.black())
+            state.rl.DrawText(c"Loop Escaped!", 182, 100, 90, state.green())
+            state.rl.DrawText(c"Thanks for playing", 164, 310, 70, state.green())
+        },
+    }
+    state.rl.EndDrawing()
+}
+
+pub fn draw_menu(g: *state.Game) {
+    state.rl.ClearBackground(state.menu_bg())
+    state.rl.DrawText(c"Echo Escape", 212, 10, 90, state.green())
+    state.rl.DrawText(c"Can you survive the time loop?", 312, 100, 30, state.green())
+    state.rl.DrawText(c"Start Game", 252, 240, 90, state.green())
+    state.rl.DrawText(c"(Press Enter)", 412, 330, 30, state.green())
+    state.rl.DrawText(c"For better user interface press z", 20, 530, 20, state.green())
+    state.rl.DrawText(c"An Andrew Shearer Game", 750, 530, 20, state.green())
+}
+
+pub fn draw_game(g: *state.Game, delta_t: f32) {
+    state.rl.ClearBackground(state.game_bg())
+
+    state.rl.BeginMode3D(g.camera)
+    state.rl.BeginShaderMode(g.shader)
+    state.rl.DrawGrid(70, 10.0)
+    state.rl.DrawPlane(state.v3(0.0, -0.1, 0.0), state.v2(1000.0, 1000.0), state.black())
+    state.rl.DrawCapsule(g.player.pos, state.v3_add(g.player.pos, state.v3(0.0, 3.0, 0.0)),
+                         state.PLAYER_RADIUS, 10, 10, state.darkgray())
+
+    for e in g.enemies.slice() {
+        match state.enemy_code(e.etype) {
+            0 => {
+                state.rl.DrawCube(e.pos, 1.0, 1.0, 1.0, state.gray())
+            },
+            1 => {
+                state.rl.DrawCube(e.pos, 2.0, 2.0, 2.0, state.gray())
+            },
+            2 => {
+                state.rl.DrawCapsule(e.pos, state.v3_add(e.pos, state.v3(0.0, 4.0, 0.0)),
+                                     e.radius, 10, 10, state.gray())
+            },
+            _ => {
+                state.rl.DrawCapsule(e.pos, state.v3_add(e.pos, state.v3(0.0, 8.0, 0.0)),
+                                     e.radius, 20, 20, state.gray())
+            },
+        }
+    }
+
+    for b in g.bullets.slice() {
+        state.rl.DrawSphere(b.pos, b.radius, state.lightgray())
+    }
+
+    for gem in g.gems.slice() {
+        state.rl.DrawSphere(gem.pos, gem.radius, state.red())
+    }
+
+    if g.bomb_out {
+        state.rl.DrawSphere(g.bomb_pos, state.BOMB_RADIUS, state.gray())
+    }
+
+    if g.loopgun_show_cooldown > 0.0 {
+        g.loopgun_show_cooldown -= delta_t
+        rings := loop_gun_rings(g)
+        if rings >= 1 {
+            state.rl.DrawCylinderWires(g.player.pos, state.LOOPGUN_RADIUS_1,
+                                       state.LOOPGUN_RADIUS_1, 3.0, 15, state.white())
+        }
+        if rings >= 2 {
+            state.rl.DrawCylinderWires(g.player.pos, state.LOOPGUN_RADIUS_2,
+                                       state.LOOPGUN_RADIUS_2, 3.0, 20, state.white())
+        }
+        if rings >= 3 {
+            state.rl.DrawCylinderWires(g.player.pos, state.LOOPGUN_RADIUS_3,
+                                       state.LOOPGUN_RADIUS_3, 3.0, 30, state.white())
+        }
+    }
+
+    if g.everywhere_on_cooldown > 0.0 {
+        g.everywhere_on_cooldown -= delta_t
+        g.everywhere_size += 130.0 * delta_t
+        state.rl.DrawSphereWires(g.player.pos, g.everywhere_size, 10, 10, state.white())
+    }
+
+    state.rl.EndShaderMode()
+    state.rl.EndMode3D()
+
+    state.rl.DrawText(state.rl.TextFormat(c"Health:%d", g.player.health), 10, 10, 40, state.green())
+    state.rl.DrawText(state.rl.TextFormat(c"Ð:%d", g.player.gems), 10, 50, 40, state.green())
+    if g.level == 2 && !g.checked_tab {
+        state.rl.DrawText(c"Press Tab to check upgrade status", 10, (state.GAME_HEIGHT - 30) as c_int, 15, state.green())
+    }
+}
+
+fn loop_gun_rings(g: *state.Game) -> i32 {
+    result := match g.upgrades[state.UP_LOOP_GUN] {
+        0 => 0,
+        1 => 1,
+        2 => 2,
+        3 => 3,
+        _ => 3,
+    }
+    return result
+}
+
+pub fn draw_upgrade(g: *state.Game) {
+    state.rl.DrawRectangle(50, 100, (state.GAME_WIDTH - 100) as c_int, (state.GAME_HEIGHT - 150) as c_int, state.black())
+    state.rl.DrawText(c"Upgrade Time", 370, 120, 40, state.green())
+    state.rl.DrawText(c"Press '1'", 70, 190, 20, state.green())
+    state.rl.DrawText(c"Press '2'", 374, 190, 20, state.green())
+    state.rl.DrawText(c"Press '3'", 678, 190, 20, state.green())
+    state.rl.DrawRectangle(60, 220, 294, 200, state.darkgreen())
+    state.rl.DrawRectangle(364, 220, 294, 200, state.darkgreen())
+    state.rl.DrawRectangle(668, 220, 294, 200, state.darkgreen())
+
+    slot_x: [i32; 3] = [70, 374, 678]
+
+    for i, u in g.upgrade_shuffle.slice() {
+        if i < 3 {
+            x := slot_x[i] as c_int
+            state.rl.DrawText(state.upgrade_name(state.up_idx(u)), x, 300, 20, state.black())
+            cost := upgrade.UPGRADE_COST[state.up_idx(u)]
+            state.rl.DrawText(c"Ð", x, 330, 20, upgrade.money_color(g, i as usize))
+            state.rl.DrawText(state.rl.TextFormat(c"%d", cost), x + 17, 330, 20,
+                              upgrade.money_color(g, i as usize))
+        }
+    }
+
+    state.rl.DrawText(c"No Money? Press Enter to skip!", 260, 470, 30, state.green())
+}
+
+pub fn draw_upgrade_menu(g: *state.Game) {
+    state.rl.DrawRectangle(50, 50, 300, 230, state.black())
+    i: usize = 0
+    for i < 9 {
+        y := (60 + i as i32 * 20) as c_int
+        state.rl.DrawText(state.upgrade_name(i), 80, y, 20, state.green())
+        state.rl.DrawText(state.rl.TextFormat(c"%d", g.upgrades[i]), 60, y, 20,
+                          state.green())
+        i += 1
+    }
+}
+
+pub fn draw_perm_upgrade_menu(g: *state.Game) {
+    state.rl.ClearBackground(state.black())
+    state.rl.DrawText(c"Permanent Upgrade Time!", 270, 20, 40, state.green())
+    state.rl.DrawText(c"Press 1, 2, 3, ... 9 to upgrade", 70, 90, 20, state.green())
+    state.rl.DrawRectangle(60, 120, 494, 340, state.darkgreen())
+
+    i: usize = 0
+    for i < 9 {
+        draw_perm_upgrade(g, i, (140 + i as i32 * 30) as c_int, (i + 1) as c_int)
+        i += 1
+    }
+
+    state.rl.DrawText(state.rl.TextFormat(c"Ð:%d", g.player.gems), 10, 20, 40, state.green())
+    state.rl.DrawText(c"No Money? Press Enter to skip!", 260, 470, 30, state.green())
+}
+
+pub fn draw_perm_upgrade(g: *state.Game, at: usize, y: c_int, number: c_int) {
+    state.rl.DrawText(state.upgrade_name(at), 195, y, 20, state.black())
+    state.rl.DrawText(state.rl.TextFormat(c"%d", number), 170, y, 20, state.black())
+    state.rl.DrawText(c"Ð", 70, y, 20, upgrade.money_color_perm(g, at))
+    state.rl.DrawText(state.rl.TextFormat(c"%d", upgrade.PERM_UPGRADE_COST[at]), 87, y, 20,
+                      upgrade.money_color_perm(g, at))
+    state.rl.DrawText(state.rl.TextFormat(c"%d/3", g.perm_upgrades[at]), 440, y, 20, state.green())
+}

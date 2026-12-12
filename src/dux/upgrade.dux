@@ -1,0 +1,104 @@
+import "state"
+import "sound"
+
+pub const PERM_UPGRADE_COST: [i32; 9] = [70, 20, 30, 50, 60, 100, 40, 90, 200]
+pub const UPGRADE_COST: [i32; 9] = [20, 3, 5, 10, 20, 40, 20, 40, 100]
+
+pub fn init_upgrades(g: *state.Game) {
+    g.perm_upgrades[state.UP_CROSS_GUN] = 1
+    initial: [usize; 9] = [
+        state.UP_CROSS_GUN,
+        state.UP_HEALTH_REGEN,
+        state.UP_BOMB_GUN,
+        state.UP_MOVE_SPEED,
+        state.UP_LOOP_GUN,
+        state.UP_MAX_HEALTH,
+        state.UP_EVERYWHERE_GUN,
+        state.UP_GEM_BONUS,
+        state.UP_BOSS_DEBUFF,
+    ]
+    g.upgrade_shuffle.clear()
+    for at in initial {
+        g.upgrade_shuffle.push(state.up_from(at))
+    }
+}
+
+pub fn generate_upgrade(g: *state.Game) {
+    view := g.upgrade_shuffle.slice()
+    i := view.len()
+    for i > 1 {
+        i -= 1
+        j := state.rl.GetRandomValue(0, (i - 1) as c_int) as usize
+        keep := view[i]
+        view[i] = view[j]
+        view[j] = keep
+    }
+}
+
+pub fn remove_upgrade(g: *state.Game, remove: usize) {
+    if g.upgrade_shuffle.len() <= 3 {
+        return
+    }
+    view := g.upgrade_shuffle.slice()
+    for i, u in view {
+        if state.up_idx(u) == remove {
+            state.swap_remove(&g.upgrade_shuffle, i as usize)
+            return
+        }
+    }
+}
+
+pub fn has_money(g: *state.Game, i: usize) -> bool {
+    if Some(u) := g.upgrade_shuffle.get(i) {
+        return g.player.gems >= UPGRADE_COST[state.up_idx(u)]
+    }
+    return false
+}
+
+pub fn has_money_perm(g: *state.Game, i: usize) -> bool {
+    return g.player.gems >= PERM_UPGRADE_COST[i]
+}
+
+pub fn upgrade_selected(g: *state.Game, i: usize) {
+    if Some(u) := g.upgrade_shuffle.get(i) {
+        at := state.up_idx(u)
+        g.upgrades[at] += 1
+        if g.upgrades[at] > 3 {
+            g.upgrades[at] = 3
+        }
+        g.player.gems -= UPGRADE_COST[at]
+        sound.play(g, sound.COIN)
+        if g.upgrades[at] >= 3 {
+            remove_upgrade(g, at)
+        }
+        g.scene = state.scene_from(state.SCENE_PLAY)
+    }
+}
+
+pub fn upgrade_selected_perm(g: *state.Game, i: usize) {
+    if g.perm_upgrades[i] >= 3 {
+        return
+    }
+    g.perm_upgrades[i] += 1
+    g.player.gems -= PERM_UPGRADE_COST[i]
+    g.perm_upgrade_timer = 0.5
+    sound.play(g, sound.COIN)
+}
+
+pub fn level(g: *state.Game, at: usize) -> i32 {
+    return g.upgrades[at]
+}
+
+pub fn money_color(g: *state.Game, i: usize) -> state.rl.Color {
+    if has_money(g, i) {
+        return state.green()
+    }
+    return state.gray()
+}
+
+pub fn money_color_perm(g: *state.Game, i: usize) -> state.rl.Color {
+    if has_money_perm(g, i) {
+        return state.green()
+    }
+    return state.gray()
+}

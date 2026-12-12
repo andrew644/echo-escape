@@ -1,0 +1,46 @@
+import "state"
+import "sound"
+
+pub fn process_bomb(g: *state.Game, delta_t: f32) {
+    if g.upgrades[state.UP_BOMB_GUN] <= 0 {
+        return
+    }
+
+    g.bomb_cooldown -= delta_t
+    if g.bomb_cooldown <= 0.0 {
+        g.bomb_cooldown = state.BOMB_COOLDOWN_MAX
+        g.bomb_out = true
+        g.bomb_pos = state.v3_add(g.player.pos, state.v3(0.5, 0.0, 0.0))
+        sound.play(g, sound.BOMBP)
+    }
+
+    if g.bomb_out {
+        g.bomb_explode_cooldown -= delta_t
+        if g.bomb_explode_cooldown <= 0.0 {
+            g.bomb_out = false
+            g.bomb_explode_cooldown = state.BOMB_EXPLODE_COOLDOWN_MAX
+
+            b := state.Bullet {
+                pos: g.bomb_pos,
+                speed: state.v3(0.0, 0.0, 0.0),
+                radius: state.BOMB_EXPLODE_RADIUS,
+                lifetime: 0.1,
+                damage: get_bomb_damage(g),
+            }
+            g.bullets.push(b)
+
+            sound.play(g, sound.BOMBE)
+        }
+    }
+}
+
+pub fn get_bomb_damage(g: *state.Game) -> i32 {
+    result := match g.upgrades[state.UP_BOMB_GUN] {
+        0 => 0,
+        1 => 40,
+        2 => 80,
+        3 => 120,
+        _ => 120,
+    }
+    return result
+}

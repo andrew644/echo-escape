@@ -1,0 +1,32 @@
+import "state"
+import "sound"
+
+pub fn process_everywhere(g: *state.Game, delta_t: f32) {
+    if g.upgrades[state.UP_EVERYWHERE_GUN] <= 0 {
+        return
+    }
+
+    g.everywhere_cooldown -= delta_t
+    if g.everywhere_cooldown <= 0.0 {
+        sound.play(g, sound.EVERYWHERE)
+        g.everywhere_cooldown = state.EVERYWHERE_COOLDOWN_MAX
+        g.everywhere_on_cooldown = state.EVERYWHERE_ON_COOLDOWN_MAX
+        g.everywhere_size = 0.0
+
+        view := g.enemies.slice()
+        for i, e in view {
+            view[i].health -= get_everywhere_damage(g)
+        }
+    }
+}
+
+pub fn get_everywhere_damage(g: *state.Game) -> i32 {
+    result := match g.upgrades[state.UP_EVERYWHERE_GUN] {
+        0 => 0,
+        1 => 1,
+        2 => 5,
+        3 => 9,
+        _ => 1,
+    }
+    return result
+}

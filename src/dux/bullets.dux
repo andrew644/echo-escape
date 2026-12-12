@@ -1,0 +1,98 @@
+import "state"
+import "sound"
+import "gems"
+import "everywhere"
+import "loop_gun"
+import "bomb"
+
+pub fn get_cross_upgrade(g: *state.Game) -> f32 {
+    result: f32 = match g.upgrades[state.UP_CROSS_GUN] {
+        0 => 0.0,
+        1 => 0.0,
+        2 => 0.5,
+        3 => 0.8,
+        _ => 0.8,
+    }
+    return result
+}
+
+pub fn process_bullets(g: *state.Game, delta_t: f32) {
+    g.dot_cooldown -= delta_t
+
+    if g.dot_cooldown <= 0.0 {
+        g.dot_cooldown = state.DOT_COOLDOWN_MAX - get_cross_upgrade(g)
+        spawn_dot(g)
+    }
+
+    everywhere.process_everywhere(g, delta_t)
+    loop_gun.process_loopgun(g, delta_t)
+    bomb.process_bomb(g, delta_t)
+
+    view := g.bullets.slice()
+    for i, b in view {
+        view[i].lifetime -= delta_t
+    }
+
+    i := g.bullets.len()
+    for i > 0 {
+        i -= 1
+        b := g.bullets.slice()[i]
+        if b.lifetime <= 0.0 {
+            g.bullets.remove(i)
+        }
+    }
+
+    bullets := g.bullets.slice()
+    j := bullets.len()
+    for j > 0 {
+        j -= 1
+        b := bullets[j]
+        hit := false
+        enemies := g.enemies.slice()
+        for k, e in enemies {
+            if !hit && state.circles_hit(state.xz(e.pos), e.radius, state.xz(b.pos), b.radius) {
+                hit = true
+                enemies[k].health -= b.damage
+            }
+        }
+        if hit {
+            g.bullets.remove(j)
+        }
+    }
+
+    view := g.bullets.slice()
+    for i, b in view {
+        view[i].pos = state.v3_add(b.pos, state.v3_scale(b.speed, delta_t))
+    }
+}
+
+fn spawn_dot(g: *state.Game) {
+    dir := g.dot_direction % 4
+    direction := state.v3(1.0, 0.0, 0.0)
+    match dir {
+        0 => direction = state.v3(1.0, 0.0, 0.0),
+        1 => direction = state.v3(0.0, 0.0, 1.0),
+        2 => direction = state.v3(-1.0, 0.0, 0.0),
+        _ => {
+            direction = state.v3(0.0, 0.0, -1.0)
+            gems.remove_gems(g)
+        },
+    }
+
+    match state.rl.GetRandomValue(0, 3) {
+        0 => sound.play(g, sound.CROSS1),
+        1 => sound.play(g, sound.CROSS2),
+        2 => sound.play(g, sound.CROSS3),
+        _ => sound.play(g, sound.CROSS4),
+    }
+    g.dot_direction += 1
+
+    b := state.Bullet {
+        pos: g.player.pos,
+        speed: state.v3_scale(direction, state.DOT_SPEED),
+        radius: state.DOT_RADIUS,
+        lifetime: state.DOT_LIFETIME,
+        damage: state.DOT_DAMAGE,
+    }
+    g.bullets.push(b)
+}

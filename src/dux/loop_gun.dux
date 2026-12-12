@@ -1,0 +1,48 @@
+import "state"
+import "sound"
+
+pub fn process_loopgun(g: *state.Game, delta_t: f32) {
+    if g.upgrades[state.UP_LOOP_GUN] <= 0 {
+        return
+    }
+
+    g.loopgun_cooldown -= delta_t
+    if g.loopgun_cooldown <= 0.0 {
+        sound.play(g, sound.LOOP)
+        g.loopgun_cooldown = state.LOOPGUN_COOLDOWN_MAX
+        if g.loopgun_show_cooldown <= 0.0 {
+            g.loopgun_show_cooldown = state.LOOPGUN_SHOW_COOLDOWN_MAX
+        }
+
+        rings := loopgun_rings(g)
+        center := state.xz(g.player.pos)
+        view := g.enemies.slice()
+        for i, e in view {
+            if rings >= 1 && in_ring(center, e, state.LOOPGUN_RADIUS_1) {
+                view[i].health -= state.LOOPGUN_DAMAGE
+            }
+            if rings >= 2 && in_ring(center, e, state.LOOPGUN_RADIUS_2) {
+                view[i].health -= state.LOOPGUN_DAMAGE
+            }
+            if rings >= 3 && in_ring(center, e, state.LOOPGUN_RADIUS_3) {
+                view[i].health -= state.LOOPGUN_DAMAGE
+            }
+        }
+    }
+}
+
+fn in_ring(center: state.rl.Vector2, e: state.Enemy, ring: f32) -> bool {
+    return state.circles_hit(state.xz(e.pos), e.radius, center, ring) &&
+           !state.circles_hit(state.xz(e.pos), e.radius, center, ring - state.LOOPGUN_THICKNESS)
+}
+
+pub fn loopgun_rings(g: *state.Game) -> i32 {
+    result := match g.upgrades[state.UP_LOOP_GUN] {
+        0 => 0,
+        1 => 1,
+        2 => 2,
+        3 => 3,
+        _ => 3,
+    }
+    return result
+}

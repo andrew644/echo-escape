@@ -1,0 +1,40 @@
+import "state"
+
+// The sound cue slots in `Game.sounds`. The enum stays here as documentation
+// of the order; callers pass plain codes because variants do not cross module
+// boundaries (issues.md #4b).
+pub const DIE: i32 = 0
+pub const COIN: i32 = 1
+pub const EVERYWHERE: i32 = 2
+pub const BOMBE: i32 = 3
+pub const BOMBP: i32 = 4
+pub const LOOP: i32 = 5
+pub const CROSS1: i32 = 6
+pub const CROSS2: i32 = 7
+pub const CROSS3: i32 = 8
+pub const CROSS4: i32 = 9
+pub const EN_DIE: i32 = 10
+pub const GEM: i32 = 11
+pub const START: i32 = 12
+pub const PLAYER_HIT: i32 = 13
+
+pub fn load(g: *state.Game) {
+    g.sounds[0] = state.rl.LoadSound(c"assets/die.ogg")
+    g.sounds[1] = state.rl.LoadSound(c"assets/coin.ogg")
+    g.sounds[2] = state.rl.LoadSound(c"assets/everywhere.ogg")
+    g.sounds[3] = state.rl.LoadSound(c"assets/bombe.ogg")
+    g.sounds[4] = state.rl.LoadSound(c"assets/bombp.ogg")
+    g.sounds[5] = state.rl.LoadSound(c"assets/loop.ogg")
+    g.sounds[6] = state.rl.LoadSound(c"assets/cross.wav")
+    g.sounds[7] = state.rl.LoadSound(c"assets/cross2.wav")
+    g.sounds[8] = state.rl.LoadSound(c"assets/cross3.wav")
+    g.sounds[9] = state.rl.LoadSound(c"assets/cross4.wav")
+    g.sounds[10] = state.rl.LoadSound(c"assets/en_die.wav")
+    g.sounds[11] = state.rl.LoadSound(c"assets/gem.wav")
+    g.sounds[12] = state.rl.LoadSound(c"assets/start.ogg")
+    g.sounds[13] = state.rl.LoadSound(c"assets/player_hit.wav")
+}
+
+pub fn play(g: *state.Game, cue: i32) {
+    state.rl.PlaySound(g.sounds[cue as usize])
+}

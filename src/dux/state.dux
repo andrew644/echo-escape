@@ -1,0 +1,476 @@
+// Shared game state: the types, the one `Game` record every system sees as
+// `*Game`, and the small helpers the systems share.
+//
+// The `pub mod rl;` lives here so every module speaks ONE raylib type
+// vocabulary: `#[c_include]` in two modules makes two distinct types
+// (see issues.md #3), so this module is the single C door.
+
+import "std/math"
+
+#[c_include("raylib.h")]
+#[c_pkgconfig("raylib")]
+pub mod rl;
+
+pub const GAME_WIDTH: i32 = 1024
+pub const GAME_HEIGHT: i32 = 576
+
+pub const TIME_PER_LEVEL: f32 = 60.0
+pub const DIE_TIMER_MAX: f32 = 4.0
+
+pub const PLAYER_RADIUS: f32 = 1.0
+
+// Record-typed `const` does not lower today, so the vectors and the palette
+// are constructor functions (issues.md #15).
+pub fn player_pos_start() -> rl.Vector3 {
+    return v3(0.0, 0.0, 0.0)
+}
+
+pub fn camera_pos_offset() -> rl.Vector3 {
+    return v3(0.0, 20.0, 9.0)
+}
+
+pub const MAX_ENEMIES: i32 = 100
+pub const ENEMY_SPAWN_DISTANCE: f32 = 100.0
+pub const ENEMY_ATTACK_COOLDOWN: f32 = 1.0
+
+pub const GEM_RADIUS: f32 = 0.2
+pub const GEM_MAX: usize = 100
+
+pub const DOT_RADIUS: f32 = 0.2
+pub const DOT_SPEED: f32 = 10.0
+pub const DOT_COOLDOWN_MAX: f32 = 1.0
+pub const DOT_LIFETIME: f32 = 4.0
+pub const DOT_DAMAGE: i32 = 10
+
+pub const EVERYWHERE_COOLDOWN_MAX: f32 = 5.0
+pub const EVERYWHERE_ON_COOLDOWN_MAX: f32 = 0.3
+
+pub const LOOPGUN_COOLDOWN_MAX: f32 = 3.0
+pub const LOOPGUN_THICKNESS: f32 = 2.0
+pub const LOOPGUN_DAMAGE: i32 = 10
+pub const LOOPGUN_RADIUS_1: f32 = 10.0
+pub const LOOPGUN_RADIUS_2: f32 = 15.0
+pub const LOOPGUN_RADIUS_3: f32 = 17.0
+pub const LOOPGUN_SHOW_COOLDOWN_MAX: f32 = 0.15
+
+pub const BOMB_COOLDOWN_MAX: f32 = 4.0
+pub const BOMB_EXPLODE_COOLDOWN_MAX: f32 = 3.0
+pub const BOMB_RADIUS: f32 = 1.0
+pub const BOMB_EXPLODE_RADIUS: f32 = 3.0
+
+pub const PLAYER_REGEN_TIMER_MAX: f32 = 5.0
+
+pub const MAX_LIGHTS: i32 = 4
+pub const PI: f32 = 3.14159265
+
+// The raylib color macros are compound literals and do not cross the C
+// importer, so the palette the game uses lives here (issues.md #7).
+pub fn white() -> rl.Color {
+    return rl.Color { r: 255, g: 255, b: 255, a: 255 }
+}
+
+pub fn black() -> rl.Color {
+    return rl.Color { r: 0, g: 0, b: 0, a: 255 }
+}
+
+pub fn green() -> rl.Color {
+    return rl.Color { r: 0, g: 255, b: 0, a: 255 }
+}
+
+pub fn red() -> rl.Color {
+    return rl.Color { r: 255, g: 0, b: 0, a: 255 }
+}
+
+pub fn gray() -> rl.Color {
+    return rl.Color { r: 128, g: 128, b: 128, a: 255 }
+}
+
+pub fn darkgray() -> rl.Color {
+    return rl.Color { r: 8, g: 8, b: 8, a: 255 }
+}
+
+pub fn lightgray() -> rl.Color {
+    return rl.Color { r: 200, g: 200, b: 200, a: 255 }
+}
+
+pub fn darkgreen() -> rl.Color {
+    return rl.Color { r: 0, g: 64, b: 0, a: 255 }
+}
+
+pub fn menu_bg() -> rl.Color {
+    return rl.Color { r: 25, g: 25, b: 20, a: 255 }
+}
+
+pub fn game_bg() -> rl.Color {
+    return rl.Color { r: 33, g: 33, b: 200, a: 255 }
+}
+
+pub enum Scene {
+    Menu,
+    Play,
+    Upgrade,
+    PermUpgrade,
+    Joke,
+    Die,
+    Win,
+}
+
+pub enum EnemyType {
+    Box,
+    BigBox,
+    Cap,
+    Boss,
+}
+
+pub enum GemType {
+    Red,
+}
+
+pub enum BulletType {
+    Dot,
+}
+
+pub struct Player {
+    pos: rl.Vector3,
+    health: i32,
+    gems: i32,
+}
+
+pub struct Enemy {
+    pos: rl.Vector3,
+    health: i32,
+    speed: f32,
+    radius: f32,
+    etype: EnemyType,
+    attack_cooldown: f32,
+    attack: i32,
+}
+
+pub struct Gem {
+    pos: rl.Vector3,
+    radius: f32,
+    points: i32,
+}
+
+pub struct Bullet {
+    pos: rl.Vector3,
+    speed: rl.Vector3,
+    radius: f32,
+    lifetime: f32,
+    damage: i32,
+}
+
+pub enum UpgradeType {
+    MoveSpeed,
+    HealthRegen,
+    MaxHealth,
+    CrossGun,
+    LoopGun,
+    BombGun,
+    EverywhereGun,
+    GemBonus,
+    BossDebuff,
+}
+
+pub fn up_from(code: usize) -> UpgradeType {
+    result := match code {
+        0 => UpgradeType::MoveSpeed,
+        1 => UpgradeType::HealthRegen,
+        2 => UpgradeType::MaxHealth,
+        3 => UpgradeType::CrossGun,
+        4 => UpgradeType::LoopGun,
+        5 => UpgradeType::BombGun,
+        6 => UpgradeType::EverywhereGun,
+        7 => UpgradeType::GemBonus,
+        _ => UpgradeType::BossDebuff,
+    }
+    return result
+}
+
+pub fn up_idx(u: UpgradeType) -> usize {
+    if UpgradeType::MoveSpeed := u {
+        return 0
+    }
+    if UpgradeType::HealthRegen := u {
+        return 1
+    }
+    if UpgradeType::MaxHealth := u {
+        return 2
+    }
+    if UpgradeType::CrossGun := u {
+        return 3
+    }
+    if UpgradeType::LoopGun := u {
+        return 4
+    }
+    if UpgradeType::BombGun := u {
+        return 5
+    }
+    if UpgradeType::EverywhereGun := u {
+        return 6
+    }
+    if UpgradeType::GemBonus := u {
+        return 7
+    }
+    return 8
+}
+
+pub fn is_boss(e: Enemy) -> bool {
+    if EnemyType::Boss := e.etype {
+        return true
+    }
+    return false
+}
+
+// Variants have no spelling outside the module that declares them (issues.md
+// #4b), so this module is the only place that names them. Everyone else
+// crosses on these codes.
+
+pub const SCENE_MENU: i32 = 0
+pub const SCENE_PLAY: i32 = 1
+pub const SCENE_UPGRADE: i32 = 2
+pub const SCENE_PERM_UPGRADE: i32 = 3
+pub const SCENE_JOKE: i32 = 4
+pub const SCENE_DIE: i32 = 5
+pub const SCENE_WIN: i32 = 6
+
+pub fn scene_code(s: Scene) -> i32 {
+    if Scene::Menu := s {
+        return SCENE_MENU
+    }
+    if Scene::Play := s {
+        return SCENE_PLAY
+    }
+    if Scene::Upgrade := s {
+        return SCENE_UPGRADE
+    }
+    if Scene::PermUpgrade := s {
+        return SCENE_PERM_UPGRADE
+    }
+    if Scene::Joke := s {
+        return SCENE_JOKE
+    }
+    if Scene::Die := s {
+        return SCENE_DIE
+    }
+    return SCENE_WIN
+}
+
+pub fn scene_from(code: i32) -> Scene {
+    result := match code {
+        0 => Scene::Menu,
+        1 => Scene::Play,
+        2 => Scene::Upgrade,
+        3 => Scene::PermUpgrade,
+        4 => Scene::Joke,
+        5 => Scene::Die,
+        _ => Scene::Win,
+    }
+    return result
+}
+
+pub const ENEMY_BOX: i32 = 0
+pub const ENEMY_BIG_BOX: i32 = 1
+pub const ENEMY_CAP: i32 = 2
+pub const ENEMY_BOSS: i32 = 3
+
+pub fn enemy_type(code: i32) -> EnemyType {
+    result := match code {
+        0 => EnemyType::Box,
+        1 => EnemyType::BigBox,
+        2 => EnemyType::Cap,
+        _ => EnemyType::Boss,
+    }
+    return result
+}
+
+pub fn enemy_code(t: EnemyType) -> i32 {
+    if EnemyType::Box := t {
+        return ENEMY_BOX
+    }
+    if EnemyType::BigBox := t {
+        return ENEMY_BIG_BOX
+    }
+    if EnemyType::Cap := t {
+        return ENEMY_CAP
+    }
+    return ENEMY_BOSS
+}
+
+pub fn enemy_radius(code: i32) -> f32 {
+    result: f32 = match code {
+        0 => 0.5,
+        1 => 1.0,
+        2 => 2.0,
+        _ => 7.0,
+    }
+    return result
+}
+
+pub fn enemy_attack(code: i32) -> i32 {
+    result := match code {
+        0 => 10,
+        1 => 20,
+        2 => 30,
+        _ => 50,
+    }
+    return result
+}
+
+pub fn enemy_speed(code: i32) -> f32 {
+    result: f32 = match code {
+        0 => 2.5,
+        1 => 3.0,
+        2 => 5.0,
+        _ => 6.0,
+    }
+    return result
+}
+
+pub fn enemy_health(code: i32) -> i32 {
+    result := match code {
+        0 => 10,
+        1 => 20,
+        2 => 50,
+        _ => 300,
+    }
+    return result
+}
+
+pub const UP_MOVE_SPEED: usize = 0
+pub const UP_HEALTH_REGEN: usize = 1
+pub const UP_MAX_HEALTH: usize = 2
+pub const UP_CROSS_GUN: usize = 3
+pub const UP_LOOP_GUN: usize = 4
+pub const UP_BOMB_GUN: usize = 5
+pub const UP_EVERYWHERE_GUN: usize = 6
+pub const UP_GEM_BONUS: usize = 7
+pub const UP_BOSS_DEBUFF: usize = 8
+
+pub fn upgrade_name(at: usize) -> string {
+    result := match at {
+        0 => "Move Speed",
+        1 => "Health Regeneration",
+        2 => "Max Health",
+        3 => "Cross Gun",
+        4 => "Loop Gun",
+        5 => "Bomb Gun",
+        6 => "Everywhere Gun",
+        7 => "Gem Bonus",
+        _ => "Boss Debuff",
+    }
+    return result
+}
+
+pub const SOUND_COUNT: usize = 14
+
+// The one mutable record of everything. It lives on the heap behind a `*Game`
+// because library-module record globals do not lower today (issues.md #1, #2).
+pub struct Game {
+    scene: Scene,
+    level: i32,
+    level_timer: f32,
+    perm_upgrade_timer: f32,
+    die_timer: f32,
+    joke_timer: f32,
+    checked_tab: bool,
+    spawn_timer: f32,
+    player: Player,
+    camera: rl.Camera3D,
+    shader: rl.Shader,
+    lights_count: i32,
+    sounds: [rl.Sound; 14],
+    enemies: List<Enemy>,
+    gems: List<Gem>,
+    bullets: List<Bullet>,
+    upgrade_shuffle: List<UpgradeType>,
+    upgrades: [i32; 9],
+    perm_upgrades: [i32; 9],
+    dot_cooldown: f32,
+    dot_direction: i32,
+    everywhere_cooldown: f32,
+    everywhere_on_cooldown: f32,
+    everywhere_size: f32,
+    loopgun_cooldown: f32,
+    loopgun_show_cooldown: f32,
+    bomb_cooldown: f32,
+    bomb_explode_cooldown: f32,
+    bomb_out: bool,
+    bomb_pos: rl.Vector3,
+    boss_alive: bool,
+    player_regen_timer: f32,
+}
+
+pub fn new_game() -> *Game {
+    g := new(Game)
+    g.scene = Scene::Menu
+    g.level = 1
+    g.level_timer = TIME_PER_LEVEL
+    g.joke_timer = 1.0
+    g.die_timer = DIE_TIMER_MAX
+    g.dot_cooldown = DOT_COOLDOWN_MAX
+    g.everywhere_cooldown = EVERYWHERE_COOLDOWN_MAX
+    g.loopgun_cooldown = LOOPGUN_COOLDOWN_MAX
+    g.bomb_cooldown = BOMB_COOLDOWN_MAX
+    g.bomb_explode_cooldown = BOMB_EXPLODE_COOLDOWN_MAX
+    g.player_regen_timer = PLAYER_REGEN_TIMER_MAX
+    g.enemies = List<Enemy>.new()
+    g.gems = List<Gem>.new()
+    g.bullets = List<Bullet>.new()
+    g.upgrade_shuffle = List<UpgradeType>.new()
+    return g
+}
+
+pub fn v3(x: f32, y: f32, z: f32) -> rl.Vector3 {
+    return rl.Vector3 { x: x, y: y, z: z }
+}
+
+pub fn v2(x: f32, y: f32) -> rl.Vector2 {
+    return rl.Vector2 { x: x, y: y }
+}
+
+pub fn v3_add(a: rl.Vector3, b: rl.Vector3) -> rl.Vector3 {
+    return v3(a.x + b.x, a.y + b.y, a.z + b.z)
+}
+
+pub fn v3_sub(a: rl.Vector3, b: rl.Vector3) -> rl.Vector3 {
+    return v3(a.x - b.x, a.y - b.y, a.z - b.z)
+}
+
+pub fn v3_scale(a: rl.Vector3, k: f32) -> rl.Vector3 {
+    return v3(a.x * k, a.y * k, a.z * k)
+}
+
+pub fn v3_len(a: rl.Vector3) -> f32 {
+    return math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z)
+}
+
+pub fn v3_normalize(a: rl.Vector3) -> rl.Vector3 {
+    n := v3_len(a)
+    if n > 0.0 {
+        return v3_scale(a, 1.0 / n)
+    }
+    return a
+}
+
+pub fn v2_dist(a: rl.Vector2, b: rl.Vector2) -> f32 {
+    return math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
+}
+
+pub fn circles_hit(a: rl.Vector2, ra: f32, b: rl.Vector2, rb: f32) -> bool {
+    return rl.CheckCollisionCircles(a, ra, b, rb) as bool
+}
+
+pub fn xz(v: rl.Vector3) -> rl.Vector2 {
+    return v2(v.x, v.z)
+}
+
+// `List` carries an ordered `remove` only; game code wants the swap form
+// (issues.md #11).
+pub fn swap_remove<T>(list: *List<T>, at: usize) {
+    if Some(last) := list.pop() {
+        if at < list.len() {
+            list.slice()[at] = last
+        }
+    }
+}

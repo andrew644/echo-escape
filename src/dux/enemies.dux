@@ -1,0 +1,166 @@
+import "state"
+import "sound"
+import "gems"
+import "upgrade"
+import "trig"
+
+pub fn random_point_circle(center: state.rl.Vector3, radius: f32) -> state.rl.Vector3 {
+    angle := state.rl.GetRandomValue(0, 6283) as f32 / 1000.0
+    return state.v3(center.x + trig.cos(angle) * radius, center.y,
+                    center.z + trig.sin(angle) * radius)
+}
+
+pub fn get_spawn_rate(g: *state.Game) -> f32 {
+    result: f32 = match g.level {
+        1 => 1.0,
+        2 => 0.8,
+        3 => 0.5,
+        4 => 0.3,
+        5 => 0.2,
+        6 => 0.1,
+        7 => 0.1,
+        8 => 0.1,
+        9 => 0.1,
+        10 => 0.1,
+        _ => 1.0,
+    }
+    return result
+}
+
+pub fn auto_spawn(g: *state.Game, delta_t: f32) {
+    if g.spawn_timer > 0.0 {
+        g.spawn_timer -= delta_t
+        return
+    }
+
+    g.spawn_timer = get_spawn_rate(g)
+
+    even := g.player.gems % 2 == 0
+    match g.level {
+        1 | 2 => spawn(g, state.ENEMY_BOX),
+        3 | 4 => {
+            if even {
+                spawn(g, state.ENEMY_BOX)
+            } else {
+                spawn(g, state.ENEMY_BIG_BOX)
+            }
+        },
+        5 | 6 => spawn(g, state.ENEMY_BIG_BOX),
+        7 | 8 => {
+            if even {
+                spawn(g, state.ENEMY_CAP)
+            } else {
+                spawn(g, state.ENEMY_BIG_BOX)
+            }
+        },
+        9 | 10 => spawn(g, state.ENEMY_CAP),
+        _ => {},
+    }
+}
+
+pub fn spawn(g: *state.Game, code: i32) {
+    spawn_r(g, code, state.ENEMY_SPAWN_DISTANCE)
+}
+
+pub fn spawn_r(g: *state.Game, code: i32, distance_from_player: f32) {
+    if g.enemies.len() as i32 >= state.MAX_ENEMIES {
+        return
+    }
+
+    e := state.Enemy {
+        pos: random_point_circle(g.player.pos, distance_from_player),
+        health: state.enemy_health(code),
+        speed: state.enemy_speed(code),
+        radius: state.enemy_radius(code),
+        etype: state.enemy_type(code),
+        attack_cooldown: 0.0,
+        attack: state.enemy_attack(code),
+    }
+    g.enemies.push(e)
+}
+
+pub fn move_enemies(g: *state.Game, delta_t: f32) {
+    view := g.enemies.slice()
+    for i, e in view {
+        to_player := state.v3_sub(g.player.pos, e.pos)
+        to_player.y = 0.0
+        if state.v3_len(to_player) > 0.1 {
+            direction := state.v3_normalize(to_player)
+            view[i].pos = state.v3_add(e.pos, state.v3_scale(direction, e.speed * delta_t))
+        }
+    }
+}
+
+pub fn attack_cooldown_enemies(g: *state.Game, delta_t: f32) {
+    view := g.enemies.slice()
+    for i, e in view {
+        if e.attack_cooldown > 0.0 {
+            view[i].attack_cooldown -= delta_t
+        }
+    }
+}
+
+pub fn enemy_player_collision(g: *state.Game) {
+    player_pos := state.xz(g.player.pos)
+    view := g.enemies.slice()
+    for i, e in view {
+        if e.attack_cooldown > 0.0 {
+            continue
+        }
+        if state.circles_hit(player_pos, state.PLAYER_RADIUS, state.xz(e.pos), e.radius) {
+            g.player.health -= e.attack
+            view[i].attack_cooldown = state.ENEMY_ATTACK_COOLDOWN
+            sound.play(g, sound.PLAYER_HIT)
+        }
+    }
+}
+
+pub fn remove_dead_enemies(g: *state.Game) {
+    killed := false
+    i := g.enemies.len()
+    for i > 0 {
+        i -= 1
+        e := g.enemies.slice()[i]
+        if e.health <= 0 {
+            gems.spawn_gem(g, e.pos)
+            if state.is_boss(e) {
+                g.scene = state.scene_from(state.SCENE_WIN)
+            }
+            g.enemies.remove(i)
+            killed = true
+        } else if !state.is_boss(e) &&
+                  state.v2_dist(state.xz(e.pos), state.xz(g.player.pos)) > 200.0 {
+            g.enemies.remove(i)
+        }
+    }
+    if killed {
+        sound.play(g, sound.EN_DIE)
+    }
+}
+
+pub fn spawn_boss(g: *state.Game) {
+    debuff := upgrade.level(g, state.UP_BOSS_DEBUFF)
+    health: i32 = 300
+    if debuff < 1 {
+        health = 500
+    }
+    speed: f32 = 3.5
+    if debuff >= 2 {
+        speed = 2.5
+    }
+    attack: i32 = 100
+    if debuff >= 3 {
+        attack = 30
+    }
+    e := state.Enemy {
+        pos: random_point_circle(g.player.pos, state.ENEMY_SPAWN_DISTANCE),
+        health: health,
+        speed: speed,
+        radius: 7.0,
+        etype: state.enemy_type(state.ENEMY_BOSS),
+        attack_cooldown: 0.0,
+        attack: attack,
+    }
+    g.boss_alive = true
+    g.enemies.push(e)
+}
