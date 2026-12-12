@@ -71,7 +71,7 @@ pub fn upgrade_selected(g: *state.Game, i: usize) {
         if g.upgrades[at] >= 3 {
             remove_upgrade(g, at)
         }
-        g.scene = state.scene_from(state.SCENE_PLAY)
+        g.scene = state.Scene::Play
     }
 }
 

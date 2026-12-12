@@ -57,16 +57,16 @@ fn start_run(g: *state.Game) {
     g.bomb_out = false
     g.spawn_timer = 0.0
 
-    enemies.spawn_r(g, state.ENEMY_BOX, 30.0)
-    enemies.spawn_r(g, state.ENEMY_BOX, 20.0)
-    enemies.spawn_r(g, state.ENEMY_BOX, 40.0)
-    enemies.spawn_r(g, state.ENEMY_BOX, 50.0)
-    enemies.spawn_r(g, state.ENEMY_BOX, 70.0)
-    enemies.spawn_r(g, state.ENEMY_BOX, 70.0)
-    enemies.spawn_r(g, state.ENEMY_BOX, 70.0)
+    enemies.spawn_r(g, state.EnemyType::Box, 30.0)
+    enemies.spawn_r(g, state.EnemyType::Box, 20.0)
+    enemies.spawn_r(g, state.EnemyType::Box, 40.0)
+    enemies.spawn_r(g, state.EnemyType::Box, 50.0)
+    enemies.spawn_r(g, state.EnemyType::Box, 70.0)
+    enemies.spawn_r(g, state.EnemyType::Box, 70.0)
+    enemies.spawn_r(g, state.EnemyType::Box, 70.0)
     i: i32 = 0
     for i < 14 {
-        enemies.spawn(g, state.ENEMY_BOX)
+        enemies.spawn(g, state.EnemyType::Box)
         i += 1
     }
 
@@ -74,17 +74,17 @@ fn start_run(g: *state.Game) {
 }
 
 fn update(g: *state.Game, delta_t: f32) {
-    match state.scene_code(g.scene) {
-        0 => {
+    match g.scene {
+        state.Scene::Menu => {
             draw.draw(g, delta_t)
             if player.pressed(state.rl.KEY_ENTER) {
-                g.scene = state.scene_from(state.SCENE_PLAY)
+                g.scene = state.Scene::Play
             }
             if player.pressed(state.rl.KEY_Z) {
-                g.scene = state.scene_from(state.SCENE_JOKE)
+                g.scene = state.Scene::Joke
             }
         },
-        1 => {
+        state.Scene::Play => {
             draw.draw(g, delta_t)
             player.controls(g, delta_t)
             enemies.move_enemies(g, delta_t)
@@ -98,7 +98,7 @@ fn update(g: *state.Game, delta_t: f32) {
             process_level_timer(g, delta_t)
             player.check_die(g)
         },
-        2 => {
+        state.Scene::Upgrade => {
             draw.draw(g, delta_t)
             if player.pressed(state.rl.KEY_ONE) && upgrade.has_money(g, 0) {
                 upgrade.upgrade_selected(g, 0)
@@ -107,14 +107,14 @@ fn update(g: *state.Game, delta_t: f32) {
             } else if player.pressed(state.rl.KEY_THREE) && upgrade.has_money(g, 2) {
                 upgrade.upgrade_selected(g, 2)
             } else if player.pressed(state.rl.KEY_ENTER) {
-                g.scene = state.scene_from(state.SCENE_PLAY)
+                g.scene = state.Scene::Play
             }
         },
-        3 => {
+        state.Scene::PermUpgrade => {
             draw.draw(g, delta_t)
             if player.pressed(state.rl.KEY_ENTER) {
                 start_run(g)
-                g.scene = state.scene_from(state.SCENE_PLAY)
+                g.scene = state.Scene::Play
             }
             if g.perm_upgrade_timer > 0.0 {
                 g.perm_upgrade_timer -= delta_t
@@ -122,22 +122,22 @@ fn update(g: *state.Game, delta_t: f32) {
                 pick_perm_upgrade(g)
             }
         },
-        4 => {
+        state.Scene::Joke => {
             g.joke_timer -= delta_t
             if g.joke_timer <= 0.0 {
-                g.scene = state.scene_from(state.SCENE_MENU)
+                g.scene = state.Scene::Menu
                 g.joke_timer = 1.0
             }
             draw.draw(g, delta_t)
         },
-        5 => {
+        state.Scene::Die => {
             draw.draw(g, delta_t)
             g.die_timer -= delta_t
             if g.die_timer <= 0.0 {
-                g.scene = state.scene_from(state.SCENE_PERM_UPGRADE)
+                g.scene = state.Scene::PermUpgrade
             }
         },
-        _ => {
+        state.Scene::Win => {
             draw.draw(g, delta_t)
         },
     }
@@ -176,7 +176,7 @@ fn process_level_timer(g: *state.Game, delta_t: f32) {
     if g.level == 10 {
         enemies.spawn_boss(g)
     }
-    g.scene = state.scene_from(state.SCENE_UPGRADE)
+    g.scene = state.Scene::Upgrade
     if g.level > 2 {
         upgrade.generate_upgrade(g)
     }

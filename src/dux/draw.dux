@@ -4,37 +4,37 @@ import "player"
 
 pub fn draw(g: *state.Game, delta_t: f32) {
     state.rl.BeginDrawing()
-    match state.scene_code(g.scene) {
-        0 => {
+    match g.scene {
+        state.Scene::Menu => {
             draw_menu(g)
         },
-        1 => {
+        state.Scene::Play => {
             draw_game(g, delta_t)
             if player.pressed(state.rl.KEY_TAB) {
                 g.checked_tab = true
                 draw_upgrade_menu(g)
             }
         },
-        2 => {
+        state.Scene::Upgrade => {
             draw_game(g, delta_t)
             draw_upgrade(g)
             if player.pressed(state.rl.KEY_TAB) {
                 draw_upgrade_menu(g)
             }
         },
-        3 => {
+        state.Scene::PermUpgrade => {
             draw_perm_upgrade_menu(g)
         },
-        4 => {
+        state.Scene::Joke => {
             draw_menu(g)
             state.rl.DrawRectangle(150, 200, 700, 200, state.black())
             state.rl.DrawText(c"deal with it", 200, 250, 110, state.red())
         },
-        5 => {
+        state.Scene::Die => {
             state.rl.ClearBackground(state.black())
             state.rl.DrawText(c"Looping Back...", 212, 10, 90, state.green())
         },
-        _ => {
+        state.Scene::Win => {
             state.rl.ClearBackground(state.black())
             state.rl.DrawText(c"Loop Escaped!", 182, 100, 90, state.green())
             state.rl.DrawText(c"Thanks for playing", 164, 310, 70, state.green())
@@ -64,18 +64,18 @@ pub fn draw_game(g: *state.Game, delta_t: f32) {
                          state.PLAYER_RADIUS, 10, 10, state.darkgray())
 
     for e in g.enemies.slice() {
-        match state.enemy_code(e.etype) {
-            0 => {
+        match e.etype {
+            state.EnemyType::Box => {
                 state.rl.DrawCube(e.pos, 1.0, 1.0, 1.0, state.gray())
             },
-            1 => {
+            state.EnemyType::BigBox => {
                 state.rl.DrawCube(e.pos, 2.0, 2.0, 2.0, state.gray())
             },
-            2 => {
+            state.EnemyType::Cap => {
                 state.rl.DrawCapsule(e.pos, state.v3_add(e.pos, state.v3(0.0, 4.0, 0.0)),
                                      e.radius, 10, 10, state.gray())
             },
-            _ => {
+            state.EnemyType::Boss => {
                 state.rl.DrawCapsule(e.pos, state.v3_add(e.pos, state.v3(0.0, 8.0, 0.0)),
                                      e.radius, 20, 20, state.gray())
             },

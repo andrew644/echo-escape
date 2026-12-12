@@ -95,7 +95,7 @@ pub fn regen_player(g: *state.Game, delta_t: f32) {
 
 pub fn check_die(g: *state.Game) {
     if g.player.health <= 0 {
-        g.scene = state.scene_from(state.SCENE_DIE)
+        g.scene = state.Scene::Die
         g.die_timer = state.DIE_TIMER_MAX
         sound.play(g, sound.DIE)
     }

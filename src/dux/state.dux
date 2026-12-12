@@ -222,117 +222,42 @@ pub fn is_boss(e: Enemy) -> bool {
     return false
 }
 
-// Variants have no spelling outside the module that declares them (issues.md
-// #4b), so this module is the only place that names them. Everyone else
-// crosses on these codes.
-
-pub const SCENE_MENU: i32 = 0
-pub const SCENE_PLAY: i32 = 1
-pub const SCENE_UPGRADE: i32 = 2
-pub const SCENE_PERM_UPGRADE: i32 = 3
-pub const SCENE_JOKE: i32 = 4
-pub const SCENE_DIE: i32 = 5
-pub const SCENE_WIN: i32 = 6
-
-pub fn scene_code(s: Scene) -> i32 {
-    if Scene::Menu := s {
-        return SCENE_MENU
-    }
-    if Scene::Play := s {
-        return SCENE_PLAY
-    }
-    if Scene::Upgrade := s {
-        return SCENE_UPGRADE
-    }
-    if Scene::PermUpgrade := s {
-        return SCENE_PERM_UPGRADE
-    }
-    if Scene::Joke := s {
-        return SCENE_JOKE
-    }
-    if Scene::Die := s {
-        return SCENE_DIE
-    }
-    return SCENE_WIN
-}
-
-pub fn scene_from(code: i32) -> Scene {
-    result := match code {
-        0 => Scene::Menu,
-        1 => Scene::Play,
-        2 => Scene::Upgrade,
-        3 => Scene::PermUpgrade,
-        4 => Scene::Joke,
-        5 => Scene::Die,
-        _ => Scene::Win,
+pub fn enemy_radius(t: EnemyType) -> f32 {
+    result: f32 = match t {
+        EnemyType::Box => 0.5,
+        EnemyType::BigBox => 1.0,
+        EnemyType::Cap => 2.0,
+        EnemyType::Boss => 7.0,
     }
     return result
 }
 
-pub const ENEMY_BOX: i32 = 0
-pub const ENEMY_BIG_BOX: i32 = 1
-pub const ENEMY_CAP: i32 = 2
-pub const ENEMY_BOSS: i32 = 3
-
-pub fn enemy_type(code: i32) -> EnemyType {
-    result := match code {
-        0 => EnemyType::Box,
-        1 => EnemyType::BigBox,
-        2 => EnemyType::Cap,
-        _ => EnemyType::Boss,
+pub fn enemy_attack(t: EnemyType) -> i32 {
+    result := match t {
+        EnemyType::Box => 10,
+        EnemyType::BigBox => 20,
+        EnemyType::Cap => 30,
+        EnemyType::Boss => 50,
     }
     return result
 }
 
-pub fn enemy_code(t: EnemyType) -> i32 {
-    if EnemyType::Box := t {
-        return ENEMY_BOX
-    }
-    if EnemyType::BigBox := t {
-        return ENEMY_BIG_BOX
-    }
-    if EnemyType::Cap := t {
-        return ENEMY_CAP
-    }
-    return ENEMY_BOSS
-}
-
-pub fn enemy_radius(code: i32) -> f32 {
-    result: f32 = match code {
-        0 => 0.5,
-        1 => 1.0,
-        2 => 2.0,
-        _ => 7.0,
+pub fn enemy_speed(t: EnemyType) -> f32 {
+    result: f32 = match t {
+        EnemyType::Box => 2.5,
+        EnemyType::BigBox => 3.0,
+        EnemyType::Cap => 5.0,
+        EnemyType::Boss => 6.0,
     }
     return result
 }
 
-pub fn enemy_attack(code: i32) -> i32 {
-    result := match code {
-        0 => 10,
-        1 => 20,
-        2 => 30,
-        _ => 50,
-    }
-    return result
-}
-
-pub fn enemy_speed(code: i32) -> f32 {
-    result: f32 = match code {
-        0 => 2.5,
-        1 => 3.0,
-        2 => 5.0,
-        _ => 6.0,
-    }
-    return result
-}
-
-pub fn enemy_health(code: i32) -> i32 {
-    result := match code {
-        0 => 10,
-        1 => 20,
-        2 => 50,
-        _ => 300,
+pub fn enemy_health(t: EnemyType) -> i32 {
+    result := match t {
+        EnemyType::Box => 10,
+        EnemyType::BigBox => 20,
+        EnemyType::Cap => 50,
+        EnemyType::Boss => 300,
     }
     return result
 }
@@ -364,8 +289,8 @@ pub fn upgrade_name(at: usize) -> string {
 
 pub const SOUND_COUNT: usize = 14
 
-// The one mutable record of everything. It lives on the heap behind a `*Game`
-// because library-module record globals do not lower today (issues.md #1, #2).
+// The one mutable record of everything, heap-allocated in `init` and handed
+// to every system as a `*Game`.
 pub struct Game {
     scene: Scene,
     level: i32,

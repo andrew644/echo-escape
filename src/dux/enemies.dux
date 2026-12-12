@@ -37,44 +37,44 @@ pub fn auto_spawn(g: *state.Game, delta_t: f32) {
 
     even := g.player.gems % 2 == 0
     match g.level {
-        1 | 2 => spawn(g, state.ENEMY_BOX),
+        1 | 2 => spawn(g, state.EnemyType::Box),
         3 | 4 => {
             if even {
-                spawn(g, state.ENEMY_BOX)
+                spawn(g, state.EnemyType::Box)
             } else {
-                spawn(g, state.ENEMY_BIG_BOX)
+                spawn(g, state.EnemyType::BigBox)
             }
         },
-        5 | 6 => spawn(g, state.ENEMY_BIG_BOX),
+        5 | 6 => spawn(g, state.EnemyType::BigBox),
         7 | 8 => {
             if even {
-                spawn(g, state.ENEMY_CAP)
+                spawn(g, state.EnemyType::Cap)
             } else {
-                spawn(g, state.ENEMY_BIG_BOX)
+                spawn(g, state.EnemyType::BigBox)
             }
         },
-        9 | 10 => spawn(g, state.ENEMY_CAP),
+        9 | 10 => spawn(g, state.EnemyType::Cap),
         _ => {},
     }
 }
 
-pub fn spawn(g: *state.Game, code: i32) {
-    spawn_r(g, code, state.ENEMY_SPAWN_DISTANCE)
+pub fn spawn(g: *state.Game, etype: state.EnemyType) {
+    spawn_r(g, etype, state.ENEMY_SPAWN_DISTANCE)
 }
 
-pub fn spawn_r(g: *state.Game, code: i32, distance_from_player: f32) {
+pub fn spawn_r(g: *state.Game, etype: state.EnemyType, distance_from_player: f32) {
     if g.enemies.len() as i32 >= state.MAX_ENEMIES {
         return
     }
 
     e := state.Enemy {
         pos: random_point_circle(g.player.pos, distance_from_player),
-        health: state.enemy_health(code),
-        speed: state.enemy_speed(code),
-        radius: state.enemy_radius(code),
-        etype: state.enemy_type(code),
+        health: state.enemy_health(etype),
+        speed: state.enemy_speed(etype),
+        radius: state.enemy_radius(etype),
+        etype: etype,
         attack_cooldown: 0.0,
-        attack: state.enemy_attack(code),
+        attack: state.enemy_attack(etype),
     }
     g.enemies.push(e)
 }
@@ -124,7 +124,7 @@ pub fn remove_dead_enemies(g: *state.Game) {
         if e.health <= 0 {
             gems.spawn_gem(g, e.pos)
             if state.is_boss(e) {
-                g.scene = state.scene_from(state.SCENE_WIN)
+                g.scene = state.Scene::Win
             }
             g.enemies.remove(i)
             killed = true
@@ -157,7 +157,7 @@ pub fn spawn_boss(g: *state.Game) {
         health: health,
         speed: speed,
         radius: 7.0,
-        etype: state.enemy_type(state.ENEMY_BOSS),
+        etype: state.EnemyType::Boss,
         attack_cooldown: 0.0,
         attack: attack,
     }
