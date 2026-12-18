@@ -1,7 +1,9 @@
-import "state"
-import "sound"
+package loop_gun
 
-pub fn process_loopgun(g: *state.Game, delta_t: f32) {
+import state
+import sound
+
+fn process_loopgun(g: *state.Game, delta_t: f32) {
     if g.upgrades[state.UP_LOOP_GUN] <= 0 {
         return
     }
@@ -36,7 +38,7 @@ fn in_ring(center: state.rl.Vector2, e: state.Enemy, ring: f32) -> bool {
            !state.circles_hit(state.xz(e.pos), e.radius, center, ring - state.LOOPGUN_THICKNESS)
 }
 
-pub fn loopgun_rings(g: *state.Game) -> i32 {
+fn loopgun_rings(g: *state.Game) -> i32 {
     result := match g.upgrades[state.UP_LOOP_GUN] {
         0 => 0,
         1 => 1,

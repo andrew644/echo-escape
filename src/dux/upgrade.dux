@@ -1,10 +1,12 @@
-import "state"
-import "sound"
+package upgrade
 
-pub const PERM_UPGRADE_COST: [i32; 9] = [70, 20, 30, 50, 60, 100, 40, 90, 200]
-pub const UPGRADE_COST: [i32; 9] = [20, 3, 5, 10, 20, 40, 20, 40, 100]
+import state
+import sound
 
-pub fn init_upgrades(g: *state.Game) {
+const PERM_UPGRADE_COST: [i32; 9] = [70, 20, 30, 50, 60, 100, 40, 90, 200]
+const UPGRADE_COST: [i32; 9] = [20, 3, 5, 10, 20, 40, 20, 40, 100]
+
+fn init_upgrades(g: *state.Game) {
     g.perm_upgrades[state.UP_CROSS_GUN] = 1
     initial: [usize; 9] = [
         state.UP_CROSS_GUN,
@@ -23,7 +25,7 @@ pub fn init_upgrades(g: *state.Game) {
     }
 }
 
-pub fn generate_upgrade(g: *state.Game) {
+fn generate_upgrade(g: *state.Game) {
     view := g.upgrade_shuffle.slice()
     i := view.len()
     for i > 1 {
@@ -35,7 +37,7 @@ pub fn generate_upgrade(g: *state.Game) {
     }
 }
 
-pub fn remove_upgrade(g: *state.Game, remove: usize) {
+fn remove_upgrade(g: *state.Game, remove: usize) {
     if g.upgrade_shuffle.len() <= 3 {
         return
     }
@@ -48,18 +50,18 @@ pub fn remove_upgrade(g: *state.Game, remove: usize) {
     }
 }
 
-pub fn has_money(g: *state.Game, i: usize) -> bool {
+fn has_money(g: *state.Game, i: usize) -> bool {
     if Some(u) := g.upgrade_shuffle.get(i) {
         return g.player.gems >= UPGRADE_COST[state.up_idx(u)]
     }
     return false
 }
 
-pub fn has_money_perm(g: *state.Game, i: usize) -> bool {
+fn has_money_perm(g: *state.Game, i: usize) -> bool {
     return g.player.gems >= PERM_UPGRADE_COST[i]
 }
 
-pub fn upgrade_selected(g: *state.Game, i: usize) {
+fn upgrade_selected(g: *state.Game, i: usize) {
     if Some(u) := g.upgrade_shuffle.get(i) {
         at := state.up_idx(u)
         g.upgrades[at] += 1
@@ -75,7 +77,7 @@ pub fn upgrade_selected(g: *state.Game, i: usize) {
     }
 }
 
-pub fn upgrade_selected_perm(g: *state.Game, i: usize) {
+fn upgrade_selected_perm(g: *state.Game, i: usize) {
     if g.perm_upgrades[i] >= 3 {
         return
     }
@@ -85,18 +87,18 @@ pub fn upgrade_selected_perm(g: *state.Game, i: usize) {
     sound.play(g, sound.COIN)
 }
 
-pub fn level(g: *state.Game, at: usize) -> i32 {
+fn level(g: *state.Game, at: usize) -> i32 {
     return g.upgrades[at]
 }
 
-pub fn money_color(g: *state.Game, i: usize) -> state.rl.Color {
+fn money_color(g: *state.Game, i: usize) -> state.rl.Color {
     if has_money(g, i) {
         return state.green()
     }
     return state.gray()
 }
 
-pub fn money_color_perm(g: *state.Game, i: usize) -> state.rl.Color {
+fn money_color_perm(g: *state.Game, i: usize) -> state.rl.Color {
     if has_money_perm(g, i) {
         return state.green()
     }

@@ -1,111 +1,113 @@
+package state
+
 // Shared game state: the types, the one `Game` record every system sees as
 // `*Game`, and the small helpers the systems share.
 //
-// The `pub mod rl;` lives here so every module speaks ONE raylib type
+// The `mod rl;` lives here so every module speaks ONE raylib type
 // vocabulary: `#[c_include]` in two modules makes two distinct types
 // (see issues.md #3), so this module is the single C door.
 
-import "std/math"
+import std.math
 
 #[c_include("raylib.h")]
 #[c_pkgconfig("raylib")]
-pub mod rl;
+namespace rl;
 
-pub const GAME_WIDTH: i32 = 1024
-pub const GAME_HEIGHT: i32 = 576
+const GAME_WIDTH: i32 = 1024
+const GAME_HEIGHT: i32 = 576
 
-pub const TIME_PER_LEVEL: f32 = 60.0
-pub const DIE_TIMER_MAX: f32 = 4.0
+const TIME_PER_LEVEL: f32 = 60.0
+const DIE_TIMER_MAX: f32 = 4.0
 
-pub const PLAYER_RADIUS: f32 = 1.0
+const PLAYER_RADIUS: f32 = 1.0
 
 // Record-typed `const` does not lower today, so the vectors and the palette
 // are constructor functions (issues.md #15).
-pub fn player_pos_start() -> rl.Vector3 {
+fn player_pos_start() -> rl.Vector3 {
     return v3(0.0, 0.0, 0.0)
 }
 
-pub fn camera_pos_offset() -> rl.Vector3 {
+fn camera_pos_offset() -> rl.Vector3 {
     return v3(0.0, 20.0, 9.0)
 }
 
-pub const MAX_ENEMIES: i32 = 100
-pub const ENEMY_SPAWN_DISTANCE: f32 = 100.0
-pub const ENEMY_ATTACK_COOLDOWN: f32 = 1.0
+const MAX_ENEMIES: i32 = 100
+const ENEMY_SPAWN_DISTANCE: f32 = 100.0
+const ENEMY_ATTACK_COOLDOWN: f32 = 1.0
 
-pub const GEM_RADIUS: f32 = 0.2
-pub const GEM_MAX: usize = 100
+const GEM_RADIUS: f32 = 0.2
+const GEM_MAX: usize = 100
 
-pub const DOT_RADIUS: f32 = 0.2
-pub const DOT_SPEED: f32 = 10.0
-pub const DOT_COOLDOWN_MAX: f32 = 1.0
-pub const DOT_LIFETIME: f32 = 4.0
-pub const DOT_DAMAGE: i32 = 10
+const DOT_RADIUS: f32 = 0.2
+const DOT_SPEED: f32 = 10.0
+const DOT_COOLDOWN_MAX: f32 = 1.0
+const DOT_LIFETIME: f32 = 4.0
+const DOT_DAMAGE: i32 = 10
 
-pub const EVERYWHERE_COOLDOWN_MAX: f32 = 5.0
-pub const EVERYWHERE_ON_COOLDOWN_MAX: f32 = 0.3
+const EVERYWHERE_COOLDOWN_MAX: f32 = 5.0
+const EVERYWHERE_ON_COOLDOWN_MAX: f32 = 0.3
 
-pub const LOOPGUN_COOLDOWN_MAX: f32 = 3.0
-pub const LOOPGUN_THICKNESS: f32 = 2.0
-pub const LOOPGUN_DAMAGE: i32 = 10
-pub const LOOPGUN_RADIUS_1: f32 = 10.0
-pub const LOOPGUN_RADIUS_2: f32 = 15.0
-pub const LOOPGUN_RADIUS_3: f32 = 17.0
-pub const LOOPGUN_SHOW_COOLDOWN_MAX: f32 = 0.15
+const LOOPGUN_COOLDOWN_MAX: f32 = 3.0
+const LOOPGUN_THICKNESS: f32 = 2.0
+const LOOPGUN_DAMAGE: i32 = 10
+const LOOPGUN_RADIUS_1: f32 = 10.0
+const LOOPGUN_RADIUS_2: f32 = 15.0
+const LOOPGUN_RADIUS_3: f32 = 17.0
+const LOOPGUN_SHOW_COOLDOWN_MAX: f32 = 0.15
 
-pub const BOMB_COOLDOWN_MAX: f32 = 4.0
-pub const BOMB_EXPLODE_COOLDOWN_MAX: f32 = 3.0
-pub const BOMB_RADIUS: f32 = 1.0
-pub const BOMB_EXPLODE_RADIUS: f32 = 3.0
+const BOMB_COOLDOWN_MAX: f32 = 4.0
+const BOMB_EXPLODE_COOLDOWN_MAX: f32 = 3.0
+const BOMB_RADIUS: f32 = 1.0
+const BOMB_EXPLODE_RADIUS: f32 = 3.0
 
-pub const PLAYER_REGEN_TIMER_MAX: f32 = 5.0
+const PLAYER_REGEN_TIMER_MAX: f32 = 5.0
 
-pub const MAX_LIGHTS: i32 = 4
-pub const PI: f32 = 3.14159265
+const MAX_LIGHTS: i32 = 4
+const PI: f32 = 3.14159265
 
 // The raylib color macros are compound literals and do not cross the C
 // importer, so the palette the game uses lives here (issues.md #7).
-pub fn white() -> rl.Color {
+fn white() -> rl.Color {
     return rl.Color { r: 255, g: 255, b: 255, a: 255 }
 }
 
-pub fn black() -> rl.Color {
+fn black() -> rl.Color {
     return rl.Color { r: 0, g: 0, b: 0, a: 255 }
 }
 
-pub fn green() -> rl.Color {
+fn green() -> rl.Color {
     return rl.Color { r: 0, g: 255, b: 0, a: 255 }
 }
 
-pub fn red() -> rl.Color {
+fn red() -> rl.Color {
     return rl.Color { r: 255, g: 0, b: 0, a: 255 }
 }
 
-pub fn gray() -> rl.Color {
+fn gray() -> rl.Color {
     return rl.Color { r: 128, g: 128, b: 128, a: 255 }
 }
 
-pub fn darkgray() -> rl.Color {
+fn darkgray() -> rl.Color {
     return rl.Color { r: 8, g: 8, b: 8, a: 255 }
 }
 
-pub fn lightgray() -> rl.Color {
+fn lightgray() -> rl.Color {
     return rl.Color { r: 200, g: 200, b: 200, a: 255 }
 }
 
-pub fn darkgreen() -> rl.Color {
+fn darkgreen() -> rl.Color {
     return rl.Color { r: 0, g: 64, b: 0, a: 255 }
 }
 
-pub fn menu_bg() -> rl.Color {
+fn menu_bg() -> rl.Color {
     return rl.Color { r: 25, g: 25, b: 20, a: 255 }
 }
 
-pub fn game_bg() -> rl.Color {
+fn game_bg() -> rl.Color {
     return rl.Color { r: 33, g: 33, b: 200, a: 255 }
 }
 
-pub enum Scene {
+enum Scene {
     Menu,
     Play,
     Upgrade,
@@ -115,28 +117,28 @@ pub enum Scene {
     Win,
 }
 
-pub enum EnemyType {
+enum EnemyType {
     Box,
     BigBox,
     Cap,
     Boss,
 }
 
-pub enum GemType {
+enum GemType {
     Red,
 }
 
-pub enum BulletType {
+enum BulletType {
     Dot,
 }
 
-pub struct Player {
+struct Player {
     pos: rl.Vector3,
     health: i32,
     gems: i32,
 }
 
-pub struct Enemy {
+struct Enemy {
     pos: rl.Vector3,
     health: i32,
     speed: f32,
@@ -146,13 +148,13 @@ pub struct Enemy {
     attack: i32,
 }
 
-pub struct Gem {
+struct Gem {
     pos: rl.Vector3,
     radius: f32,
     points: i32,
 }
 
-pub struct Bullet {
+struct Bullet {
     pos: rl.Vector3,
     speed: rl.Vector3,
     radius: f32,
@@ -160,7 +162,7 @@ pub struct Bullet {
     damage: i32,
 }
 
-pub enum UpgradeType {
+enum UpgradeType {
     MoveSpeed,
     HealthRegen,
     MaxHealth,
@@ -172,7 +174,7 @@ pub enum UpgradeType {
     BossDebuff,
 }
 
-pub fn up_from(code: usize) -> UpgradeType {
+fn up_from(code: usize) -> UpgradeType {
     result := match code {
         0 => UpgradeType::MoveSpeed,
         1 => UpgradeType::HealthRegen,
@@ -187,7 +189,7 @@ pub fn up_from(code: usize) -> UpgradeType {
     return result
 }
 
-pub fn up_idx(u: UpgradeType) -> usize {
+fn up_idx(u: UpgradeType) -> usize {
     if UpgradeType::MoveSpeed := u {
         return 0
     }
@@ -215,14 +217,14 @@ pub fn up_idx(u: UpgradeType) -> usize {
     return 8
 }
 
-pub fn is_boss(e: Enemy) -> bool {
+fn is_boss(e: Enemy) -> bool {
     if EnemyType::Boss := e.etype {
         return true
     }
     return false
 }
 
-pub fn enemy_radius(t: EnemyType) -> f32 {
+fn enemy_radius(t: EnemyType) -> f32 {
     result: f32 = match t {
         EnemyType::Box => 0.5,
         EnemyType::BigBox => 1.0,
@@ -232,7 +234,7 @@ pub fn enemy_radius(t: EnemyType) -> f32 {
     return result
 }
 
-pub fn enemy_attack(t: EnemyType) -> i32 {
+fn enemy_attack(t: EnemyType) -> i32 {
     result := match t {
         EnemyType::Box => 10,
         EnemyType::BigBox => 20,
@@ -242,7 +244,7 @@ pub fn enemy_attack(t: EnemyType) -> i32 {
     return result
 }
 
-pub fn enemy_speed(t: EnemyType) -> f32 {
+fn enemy_speed(t: EnemyType) -> f32 {
     result: f32 = match t {
         EnemyType::Box => 2.5,
         EnemyType::BigBox => 3.0,
@@ -252,7 +254,7 @@ pub fn enemy_speed(t: EnemyType) -> f32 {
     return result
 }
 
-pub fn enemy_health(t: EnemyType) -> i32 {
+fn enemy_health(t: EnemyType) -> i32 {
     result := match t {
         EnemyType::Box => 10,
         EnemyType::BigBox => 20,
@@ -262,17 +264,17 @@ pub fn enemy_health(t: EnemyType) -> i32 {
     return result
 }
 
-pub const UP_MOVE_SPEED: usize = 0
-pub const UP_HEALTH_REGEN: usize = 1
-pub const UP_MAX_HEALTH: usize = 2
-pub const UP_CROSS_GUN: usize = 3
-pub const UP_LOOP_GUN: usize = 4
-pub const UP_BOMB_GUN: usize = 5
-pub const UP_EVERYWHERE_GUN: usize = 6
-pub const UP_GEM_BONUS: usize = 7
-pub const UP_BOSS_DEBUFF: usize = 8
+const UP_MOVE_SPEED: usize = 0
+const UP_HEALTH_REGEN: usize = 1
+const UP_MAX_HEALTH: usize = 2
+const UP_CROSS_GUN: usize = 3
+const UP_LOOP_GUN: usize = 4
+const UP_BOMB_GUN: usize = 5
+const UP_EVERYWHERE_GUN: usize = 6
+const UP_GEM_BONUS: usize = 7
+const UP_BOSS_DEBUFF: usize = 8
 
-pub fn upgrade_name(at: usize) -> string {
+fn upgrade_name(at: usize) -> string {
     result := match at {
         0 => "Move Speed",
         1 => "Health Regeneration",
@@ -287,11 +289,11 @@ pub fn upgrade_name(at: usize) -> string {
     return result
 }
 
-pub const SOUND_COUNT: usize = 14
+const SOUND_COUNT: usize = 14
 
 // The one mutable record of everything, heap-allocated in `init` and handed
 // to every system as a `*Game`.
-pub struct Game {
+struct Game {
     scene: Scene,
     level: i32,
     level_timer: f32,
@@ -326,7 +328,7 @@ pub struct Game {
     player_regen_timer: f32,
 }
 
-pub fn new_game() -> *Game {
+fn new_game() -> *Game {
     g := new(Game)
     g.scene = Scene::Menu
     g.level = 1
@@ -346,31 +348,31 @@ pub fn new_game() -> *Game {
     return g
 }
 
-pub fn v3(x: f32, y: f32, z: f32) -> rl.Vector3 {
+fn v3(x: f32, y: f32, z: f32) -> rl.Vector3 {
     return rl.Vector3 { x: x, y: y, z: z }
 }
 
-pub fn v2(x: f32, y: f32) -> rl.Vector2 {
+fn v2(x: f32, y: f32) -> rl.Vector2 {
     return rl.Vector2 { x: x, y: y }
 }
 
-pub fn v3_add(a: rl.Vector3, b: rl.Vector3) -> rl.Vector3 {
+fn v3_add(a: rl.Vector3, b: rl.Vector3) -> rl.Vector3 {
     return v3(a.x + b.x, a.y + b.y, a.z + b.z)
 }
 
-pub fn v3_sub(a: rl.Vector3, b: rl.Vector3) -> rl.Vector3 {
+fn v3_sub(a: rl.Vector3, b: rl.Vector3) -> rl.Vector3 {
     return v3(a.x - b.x, a.y - b.y, a.z - b.z)
 }
 
-pub fn v3_scale(a: rl.Vector3, k: f32) -> rl.Vector3 {
+fn v3_scale(a: rl.Vector3, k: f32) -> rl.Vector3 {
     return v3(a.x * k, a.y * k, a.z * k)
 }
 
-pub fn v3_len(a: rl.Vector3) -> f32 {
+fn v3_len(a: rl.Vector3) -> f32 {
     return math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z)
 }
 
-pub fn v3_normalize(a: rl.Vector3) -> rl.Vector3 {
+fn v3_normalize(a: rl.Vector3) -> rl.Vector3 {
     n := v3_len(a)
     if n > 0.0 {
         return v3_scale(a, 1.0 / n)
@@ -378,14 +380,14 @@ pub fn v3_normalize(a: rl.Vector3) -> rl.Vector3 {
     return a
 }
 
-pub fn v2_dist(a: rl.Vector2, b: rl.Vector2) -> f32 {
+fn v2_dist(a: rl.Vector2, b: rl.Vector2) -> f32 {
     return math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y))
 }
 
-pub fn circles_hit(a: rl.Vector2, ra: f32, b: rl.Vector2, rb: f32) -> bool {
+fn circles_hit(a: rl.Vector2, ra: f32, b: rl.Vector2, rb: f32) -> bool {
     return rl.CheckCollisionCircles(a, ra, b, rb) as bool
 }
 
-pub fn xz(v: rl.Vector3) -> rl.Vector2 {
+fn xz(v: rl.Vector3) -> rl.Vector2 {
     return v2(v.x, v.z)
 }

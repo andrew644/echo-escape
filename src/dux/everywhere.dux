@@ -1,7 +1,9 @@
-import "state"
-import "sound"
+package everywhere
 
-pub fn process_everywhere(g: *state.Game, delta_t: f32) {
+import state
+import sound
+
+fn process_everywhere(g: *state.Game, delta_t: f32) {
     if g.upgrades[state.UP_EVERYWHERE_GUN] <= 0 {
         return
     }
@@ -20,7 +22,7 @@ pub fn process_everywhere(g: *state.Game, delta_t: f32) {
     }
 }
 
-pub fn get_everywhere_damage(g: *state.Game) -> i32 {
+fn get_everywhere_damage(g: *state.Game) -> i32 {
     result := match g.upgrades[state.UP_EVERYWHERE_GUN] {
         0 => 0,
         1 => 1,

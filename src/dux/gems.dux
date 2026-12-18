@@ -1,18 +1,20 @@
-import "state"
-import "sound"
+package gems
 
-pub fn spawn_gem(g: *state.Game, pos: state.rl.Vector3) {
+import state
+import sound
+
+fn spawn_gem(g: *state.Game, pos: state.rl.Vector3) {
     gem := state.Gem { pos: pos, radius: state.GEM_RADIUS, points: 1 }
     g.gems.push(gem)
 }
 
-pub fn remove_gems(g: *state.Game) {
+fn remove_gems(g: *state.Game) {
     for g.gems.len() > state.GEM_MAX {
         g.gems.remove(0)
     }
 }
 
-pub fn process_gems(g: *state.Game) {
+fn process_gems(g: *state.Game) {
     bonus := get_gem_bonus(g)
     i := g.gems.len()
     for i > 0 {
@@ -26,7 +28,7 @@ pub fn process_gems(g: *state.Game) {
     }
 }
 
-pub fn get_gem_bonus(g: *state.Game) -> i32 {
+fn get_gem_bonus(g: *state.Game) -> i32 {
     result := match g.upgrades[state.UP_GEM_BONUS] {
         0 => 1,
         1 => 2,

@@ -1,6 +1,7 @@
+package shader_src
 // The raylib lights shader sample, GLSL 100, as raw strings.
 
-pub const VSHADER: string = r"
+const VSHADER: string = r"
 #version 100
 
 // Input vertex attributes
@@ -62,7 +63,7 @@ void main()
 }
 "
 
-pub const FRAGMENT: string = r"
+const FRAGMENT: string = r"
 #version 100
 
 precision mediump float;

@@ -1,8 +1,10 @@
-import "state"
-import "upgrade"
-import "player"
+package draw
 
-pub fn draw(g: *state.Game, delta_t: f32) {
+import state
+import upgrade
+import player
+
+fn draw(g: *state.Game, delta_t: f32) {
     state.rl.BeginDrawing()
     match g.scene {
         state.Scene::Menu => {
@@ -43,7 +45,7 @@ pub fn draw(g: *state.Game, delta_t: f32) {
     state.rl.EndDrawing()
 }
 
-pub fn draw_menu(g: *state.Game) {
+fn draw_menu(g: *state.Game) {
     state.rl.ClearBackground(state.menu_bg())
     state.rl.DrawText(c"Echo Escape", 212, 10, 90, state.green())
     state.rl.DrawText(c"Can you survive the time loop?", 312, 100, 30, state.green())
@@ -53,7 +55,7 @@ pub fn draw_menu(g: *state.Game) {
     state.rl.DrawText(c"An Andrew Shearer Game", 750, 530, 20, state.green())
 }
 
-pub fn draw_game(g: *state.Game, delta_t: f32) {
+fn draw_game(g: *state.Game, delta_t: f32) {
     state.rl.ClearBackground(state.game_bg())
 
     state.rl.BeginMode3D(g.camera)
@@ -138,7 +140,7 @@ fn loop_gun_rings(g: *state.Game) -> i32 {
     return result
 }
 
-pub fn draw_upgrade(g: *state.Game) {
+fn draw_upgrade(g: *state.Game) {
     state.rl.DrawRectangle(50, 100, (state.GAME_WIDTH - 100) as c_int, (state.GAME_HEIGHT - 150) as c_int, state.black())
     state.rl.DrawText(c"Upgrade Time", 370, 120, 40, state.green())
     state.rl.DrawText(c"Press '1'", 70, 190, 20, state.green())
@@ -164,7 +166,7 @@ pub fn draw_upgrade(g: *state.Game) {
     state.rl.DrawText(c"No Money? Press Enter to skip!", 260, 470, 30, state.green())
 }
 
-pub fn draw_upgrade_menu(g: *state.Game) {
+fn draw_upgrade_menu(g: *state.Game) {
     state.rl.DrawRectangle(50, 50, 300, 230, state.black())
     i: usize = 0
     for i < 9 {
@@ -176,7 +178,7 @@ pub fn draw_upgrade_menu(g: *state.Game) {
     }
 }
 
-pub fn draw_perm_upgrade_menu(g: *state.Game) {
+fn draw_perm_upgrade_menu(g: *state.Game) {
     state.rl.ClearBackground(state.black())
     state.rl.DrawText(c"Permanent Upgrade Time!", 270, 20, 40, state.green())
     state.rl.DrawText(c"Press 1, 2, 3, ... 9 to upgrade", 70, 90, 20, state.green())
@@ -192,7 +194,7 @@ pub fn draw_perm_upgrade_menu(g: *state.Game) {
     state.rl.DrawText(c"No Money? Press Enter to skip!", 260, 470, 30, state.green())
 }
 
-pub fn draw_perm_upgrade(g: *state.Game, at: usize, y: c_int, number: c_int) {
+fn draw_perm_upgrade(g: *state.Game, at: usize, y: c_int, number: c_int) {
     state.rl.DrawText(state.upgrade_name(at), 195, y, 20, state.black())
     state.rl.DrawText(state.rl.TextFormat(c"%d", number), 170, y, 20, state.black())
     state.rl.DrawText(c"Ð", 70, y, 20, upgrade.money_color_perm(g, at))

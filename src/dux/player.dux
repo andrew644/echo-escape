@@ -1,7 +1,9 @@
-import "state"
-import "sound"
+package player
 
-pub fn get_max_health(g: *state.Game) -> i32 {
+import state
+import sound
+
+fn get_max_health(g: *state.Game) -> i32 {
     result := match g.upgrades[state.UP_MAX_HEALTH] {
         0 => 100,
         1 => 150,
@@ -12,7 +14,7 @@ pub fn get_max_health(g: *state.Game) -> i32 {
     return result
 }
 
-pub fn get_regen(g: *state.Game) -> i32 {
+fn get_regen(g: *state.Game) -> i32 {
     result := match g.upgrades[state.UP_HEALTH_REGEN] {
         0 => 1,
         1 => 3,
@@ -23,7 +25,7 @@ pub fn get_regen(g: *state.Game) -> i32 {
     return result
 }
 
-pub fn get_player_move_speed(g: *state.Game) -> f32 {
+fn get_player_move_speed(g: *state.Game) -> f32 {
     result: f32 = match g.upgrades[state.UP_MOVE_SPEED] {
         0 => 5.0,
         1 => 6.0,
@@ -34,7 +36,7 @@ pub fn get_player_move_speed(g: *state.Game) -> f32 {
     return result
 }
 
-pub fn set_player_pos(g: *state.Game, pos: state.rl.Vector3) {
+fn set_player_pos(g: *state.Game, pos: state.rl.Vector3) {
     placed := pos
     if placed.x > 350.0 {
         placed.x = 350.0
@@ -51,7 +53,7 @@ pub fn set_player_pos(g: *state.Game, pos: state.rl.Vector3) {
     g.player.pos = placed
 }
 
-pub fn controls(g: *state.Game, delta_t: f32) {
+fn controls(g: *state.Game, delta_t: f32) {
     direction := state.v3(0.0, 0.0, 0.0)
     if pressed(state.rl.KEY_W) || pressed(state.rl.KEY_UP) {
         direction.z -= 1.0
@@ -76,11 +78,11 @@ pub fn controls(g: *state.Game, delta_t: f32) {
     set_player_pos(g, new_pos)
 }
 
-pub fn pressed(key: c_uint) -> bool {
+fn pressed(key: c_uint) -> bool {
     return state.rl.IsKeyDown(key as c_int) as bool
 }
 
-pub fn regen_player(g: *state.Game, delta_t: f32) {
+fn regen_player(g: *state.Game, delta_t: f32) {
     if g.player_regen_timer > 0.0 {
         g.player_regen_timer -= delta_t
         return
@@ -93,7 +95,7 @@ pub fn regen_player(g: *state.Game, delta_t: f32) {
     }
 }
 
-pub fn check_die(g: *state.Game) {
+fn check_die(g: *state.Game) {
     if g.player.health <= 0 {
         g.scene = state.Scene::Die
         g.die_timer = state.DIE_TIMER_MAX

@@ -1,12 +1,14 @@
-import "state"
-import "shader_src"
+package shader
 
-pub enum LightType {
+import state
+import shader_src
+
+enum LightType {
     Directional,
     Point,
 }
 
-pub struct Light {
+struct Light {
     enabled: bool,
     ltype: LightType,
     position: state.rl.Vector3,
@@ -20,7 +22,7 @@ pub struct Light {
     attenuation_loc: c_int,
 }
 
-pub fn create_light(g: *state.Game, ltype: LightType, position: state.rl.Vector3,
+fn create_light(g: *state.Game, ltype: LightType, position: state.rl.Vector3,
                     target: state.rl.Vector3, color: state.rl.Color) {
     if g.lights_count >= state.MAX_LIGHTS {
         return
@@ -70,7 +72,7 @@ fn update_light_values(g: *state.Game, light: Light) {
     state.rl.SetShaderValue(shader, light.color_loc, &color[0] as rawptr, state.rl.SHADER_UNIFORM_VEC4 as c_int)
 }
 
-pub fn load_shader(g: *state.Game) {
+fn load_shader(g: *state.Game) {
     g.shader = state.rl.LoadShaderFromMemory(shader_src.VSHADER, shader_src.FRAGMENT)
 
     ambient_loc := state.rl.GetShaderLocation(g.shader, c"ambient")

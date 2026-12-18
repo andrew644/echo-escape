@@ -1,16 +1,18 @@
-import "state"
-import "sound"
-import "gems"
-import "upgrade"
-import "std/math"
+package enemies
 
-pub fn random_point_circle(center: state.rl.Vector3, radius: f32) -> state.rl.Vector3 {
+import state
+import sound
+import gems
+import upgrade
+import std.math
+
+fn random_point_circle(center: state.rl.Vector3, radius: f32) -> state.rl.Vector3 {
     angle := state.rl.GetRandomValue(0, 6283) as f32 / 1000.0
     return state.v3(center.x + math.cos(angle) * radius, center.y,
                     center.z + math.sin(angle) * radius)
 }
 
-pub fn get_spawn_rate(g: *state.Game) -> f32 {
+fn get_spawn_rate(g: *state.Game) -> f32 {
     result: f32 = match g.level {
         1 => 1.0,
         2 => 0.8,
@@ -27,7 +29,7 @@ pub fn get_spawn_rate(g: *state.Game) -> f32 {
     return result
 }
 
-pub fn auto_spawn(g: *state.Game, delta_t: f32) {
+fn auto_spawn(g: *state.Game, delta_t: f32) {
     if g.spawn_timer > 0.0 {
         g.spawn_timer -= delta_t
         return
@@ -58,11 +60,11 @@ pub fn auto_spawn(g: *state.Game, delta_t: f32) {
     }
 }
 
-pub fn spawn(g: *state.Game, etype: state.EnemyType) {
+fn spawn(g: *state.Game, etype: state.EnemyType) {
     spawn_r(g, etype, state.ENEMY_SPAWN_DISTANCE)
 }
 
-pub fn spawn_r(g: *state.Game, etype: state.EnemyType, distance_from_player: f32) {
+fn spawn_r(g: *state.Game, etype: state.EnemyType, distance_from_player: f32) {
     if g.enemies.len() as i32 >= state.MAX_ENEMIES {
         return
     }
@@ -79,7 +81,7 @@ pub fn spawn_r(g: *state.Game, etype: state.EnemyType, distance_from_player: f32
     g.enemies.push(e)
 }
 
-pub fn move_enemies(g: *state.Game, delta_t: f32) {
+fn move_enemies(g: *state.Game, delta_t: f32) {
     view := g.enemies.slice()
     for i, e in view {
         to_player := state.v3_sub(g.player.pos, e.pos)
@@ -91,7 +93,7 @@ pub fn move_enemies(g: *state.Game, delta_t: f32) {
     }
 }
 
-pub fn attack_cooldown_enemies(g: *state.Game, delta_t: f32) {
+fn attack_cooldown_enemies(g: *state.Game, delta_t: f32) {
     view := g.enemies.slice()
     for i, e in view {
         if e.attack_cooldown > 0.0 {
@@ -100,7 +102,7 @@ pub fn attack_cooldown_enemies(g: *state.Game, delta_t: f32) {
     }
 }
 
-pub fn enemy_player_collision(g: *state.Game) {
+fn enemy_player_collision(g: *state.Game) {
     player_pos := state.xz(g.player.pos)
     view := g.enemies.slice()
     for i, e in view {
@@ -115,7 +117,7 @@ pub fn enemy_player_collision(g: *state.Game) {
     }
 }
 
-pub fn remove_dead_enemies(g: *state.Game) {
+fn remove_dead_enemies(g: *state.Game) {
     killed := false
     i := g.enemies.len()
     for i > 0 {
@@ -138,7 +140,7 @@ pub fn remove_dead_enemies(g: *state.Game) {
     }
 }
 
-pub fn spawn_boss(g: *state.Game) {
+fn spawn_boss(g: *state.Game) {
     debuff := upgrade.level(g, state.UP_BOSS_DEBUFF)
     health: i32 = 300
     if debuff < 1 {

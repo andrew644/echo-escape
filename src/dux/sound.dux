@@ -1,24 +1,26 @@
-import "state"
+package sound
+
+import state
 
 // The sound cue slots in `Game.sounds`. The enum stays here as documentation
 // of the order; callers pass plain codes because variants do not cross module
 // boundaries (issues.md #4b).
-pub const DIE: i32 = 0
-pub const COIN: i32 = 1
-pub const EVERYWHERE: i32 = 2
-pub const BOMBE: i32 = 3
-pub const BOMBP: i32 = 4
-pub const LOOP: i32 = 5
-pub const CROSS1: i32 = 6
-pub const CROSS2: i32 = 7
-pub const CROSS3: i32 = 8
-pub const CROSS4: i32 = 9
-pub const EN_DIE: i32 = 10
-pub const GEM: i32 = 11
-pub const START: i32 = 12
-pub const PLAYER_HIT: i32 = 13
+const DIE: i32 = 0
+const COIN: i32 = 1
+const EVERYWHERE: i32 = 2
+const BOMBE: i32 = 3
+const BOMBP: i32 = 4
+const LOOP: i32 = 5
+const CROSS1: i32 = 6
+const CROSS2: i32 = 7
+const CROSS3: i32 = 8
+const CROSS4: i32 = 9
+const EN_DIE: i32 = 10
+const GEM: i32 = 11
+const START: i32 = 12
+const PLAYER_HIT: i32 = 13
 
-pub fn load(g: *state.Game) {
+fn load(g: *state.Game) {
     g.sounds[0] = state.rl.LoadSound(c"assets/die.ogg")
     g.sounds[1] = state.rl.LoadSound(c"assets/coin.ogg")
     g.sounds[2] = state.rl.LoadSound(c"assets/everywhere.ogg")
@@ -35,6 +37,6 @@ pub fn load(g: *state.Game) {
     g.sounds[13] = state.rl.LoadSound(c"assets/player_hit.wav")
 }
 
-pub fn play(g: *state.Game, cue: i32) {
+fn play(g: *state.Game, cue: i32) {
     state.rl.PlaySound(g.sounds[cue as usize])
 }

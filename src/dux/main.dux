@@ -1,14 +1,14 @@
 package main
 
-import "state"
-import "sound"
-import "player"
-import "enemies"
-import "gems"
-import "bullets"
-import "upgrade"
-import "draw"
-import "shader"
+import state
+import sound
+import player
+import enemies
+import gems
+import bullets
+import upgrade
+import draw
+import shader
 
 fn init(g: *state.Game) {
     state.rl.SetConfigFlags(state.rl.FLAG_VSYNC_HINT | state.rl.FLAG_MSAA_4X_HINT)
